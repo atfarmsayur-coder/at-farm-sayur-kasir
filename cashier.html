@@ -618,16 +618,13 @@ function sendPendingSale(payload,printWindow){
   const info=document.getElementById('syncInfo');
   if(info)info.textContent='Transaksi '+(payload.customerLabel||'pelanggan')+' berhasil disimpan di server.';
   loadReceivables();
-  // Setelah server mengonfirmasi penyimpanan, selesaikan keranjang SEKARANG.
-  // Android tidak konsisten mengirim event afterprint saat preview ditutup; karena itu
-  // penghapusan keranjang tidak boleh bergantung pada callback dialog cetak.
-  finishCartAfterSave(syncId);
   if(payload._shouldPrint){
-   // Preview tetap dibuka pada jendela yang telah disiapkan saat klik kasir.
-   // Keranjang pelanggan berikutnya sudah siap di halaman kasir.
-   printReceipt(r,payload,printWindow,()=>{});
+   // Jangan pindah pelanggan sebelum kasir keluar dari preview cetak.
+   // Setelah preview ditutup, callback menyelesaikan keranjang dan membuka pelanggan berikutnya.
+   printReceipt(r,payload,printWindow,()=>finishCartAfterSave(syncId));
   }else{
    if(printWindow){try{printWindow.close()}catch(e){}}
+   finishCartAfterSave(syncId);
   }
  }).catch(e=>{
   if(printWindow){try{printWindow.close()}catch(closeError){}}
@@ -707,13 +704,19 @@ function commitSale(shouldPrint){
   if(typeof onDone==='function')onDone();
   return;
  }
- let completed=false;
+ let completed=false,printStarted=false;
+ const cleanupParent=()=>{
+  try{window.removeEventListener('focus',parentReturned)}catch(e){}
+  try{document.removeEventListener('visibilitychange',parentVisibility)}catch(e){}
+ };
  const finish=()=>{
-  if(completed)return;completed=true;
+  if(completed)return;completed=true;cleanupParent();
   try{w.removeEventListener('afterprint',finish)}catch(e){}
   try{w.close()}catch(e){}
   if(typeof onDone==='function')onDone();
  };
+ const parentReturned=()=>{if(printStarted&&document.visibilityState!=='hidden')finish()};
+ const parentVisibility=()=>{if(printStarted&&document.visibilityState==='visible')finish()};
  try{
   w.document.open();
   w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(r.receiptNumber||'Nota Penjualan')}</title><style>
@@ -724,7 +727,14 @@ function commitSale(shouldPrint){
   w.addEventListener('afterprint',finish,{once:true});
   w.onafterprint=finish;
   w.focus();
-  w.setTimeout(()=>{try{w.print()}catch(printError){alert('Preview cetak gagal dibuka. Nota tetap tersimpan di Riwayat Pembelian.');finish();}},400);
+  w.setTimeout(()=>{
+   try{
+    window.addEventListener('focus',parentReturned);
+    document.addEventListener('visibilitychange',parentVisibility);
+    printStarted=true;
+    w.print();
+   }catch(printError){alert('Preview cetak gagal dibuka. Nota tetap tersimpan di Riwayat Pembelian.');finish();}
+  },400);
  }catch(e){
   alert('Preview cetak gagal disiapkan: '+(e.message||e)+'. Transaksi tetap tersimpan di server.');
   finish();
