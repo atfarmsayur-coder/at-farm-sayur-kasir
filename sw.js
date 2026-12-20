@@ -1,4 +1,4 @@
-const CACHE='atfarm-kasir-v80-print';
+const CACHE='atfarm-kasir-inapp-print-v81';
 const FILES=['./','./index.html','./operational.html','./admin.html','./cashier.html','./config.js','./api.js','./manifest.webmanifest','./logo-at-farm-asli.jpeg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim())});
