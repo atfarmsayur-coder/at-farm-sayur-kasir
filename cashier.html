@@ -175,7 +175,7 @@
   </div>
   <div id="checkoutMessage" class="checkout-message">Periksa total dan uang pembayaran sebelum menyimpan.</div>
   <div class="checkout-actions">
-   <button class="checkout-print" onclick="commitSale(true)">▣ SIMPAN + CETAK NOTA</button>
+   <button class="checkout-print" onclick="commitSale(true)">▣ BAYAR & PRINT</button>
    <button class="checkout-save" onclick="commitSale(false)">SIMPAN SAJA</button>
    <button class="checkout-cancel" onclick="closeCheckoutModal()">BATAL</button>
   </div>
@@ -598,15 +598,16 @@ function sendPendingSale(payload){
  if(!navigator.onLine||!token){alert('Koneksi belum tersedia. Transaksi belum tercatat di server dan keranjang tetap dipertahankan.');return;}
  if(salesInFlight.has(syncId))return;
  salesInFlight.add(syncId);renderPendingSalesNotice();
- call('uiCreateSale',token,payload).then(r=>{
+ call('uiCreateSale',token,payload).then(async r=>{
   if(!r || r.__offlineQueued) throw new Error('Server belum mengonfirmasi penyimpanan transaksi. Keranjang tetap dipertahankan.');
   // Hanya respons sukses uiCreateSale yang boleh menyelesaikan keranjang.
   writePendingSales(readPendingSales().filter(x=>String(x.syncId||'')!==syncId));
   const info=document.getElementById('syncInfo');
   if(info)info.textContent='Transaksi '+(payload.customerLabel||'pelanggan')+' berhasil disimpan di server.';
   loadReceivables();
+  // Tahan pelanggan aktif sampai dialog print ditutup. Baru setelah itu pindah ke pelanggan berikutnya.
+  if(payload._shouldPrint) await printReceipt(r,payload);
   finishCartAfterSave(syncId);
-  if(payload._shouldPrint) printReceipt(r,payload);
  }).catch(e=>{
   recoverFailedSale(payload,e);
   alert('TRANSAKSI BELUM BERHASIL DISIMPAN. Keranjang pelanggan tetap dipulihkan.\n\n'+(e&&e.message?e.message:'Periksa koneksi dan coba lagi.'));
@@ -641,21 +642,26 @@ function commitSale(shouldPrint){
 }
 
 function printReceipt(r,p){
- let cfg={};try{cfg=JSON.parse(localStorage.getItem('atfarm_app_settings_v73_'+String(branchId||'GLOBAL'))||'{}')}catch(e){}
- const paper=cfg.paperWidth==='80'?'380px':cfg.paperWidth==='custom'?'340px':'260px';
- const store=cfg.showLogo===false?'':(cfg.storeName||'AT FARM SAYUR'),title=cfg.receiptTitle||'NOTA PENJUALAN',footer=cfg.receiptFooter||'Terima kasih telah berbelanja';
- const lines=p.items.map(x=>{const prod=products.find(y=>y.productId===x.productId),price=prod?Number(prod.sellingPrice):0;return `<tr><td>${esc(prod?prod.productName:x.productId)}<br>${x.quantity} x ${money(price)}</td><td style="text-align:right;white-space:nowrap">${money(x.quantity*price)}</td></tr>`}).join('');
- const customer=cfg.showCustomer===false?'':`Pelanggan: ${esc(p.customerLabel)}<br>`,address=cfg.storeAddress?`<br>${esc(cfg.storeAddress)}`:'',phone=cfg.storePhone?`<br>${esc(cfg.storePhone)}`:'';
- const receipt=`<main class="paper" style="width:${paper};max-width:100%;margin:0 auto;background:#fff;padding:14px;box-sizing:border-box;font:12px monospace;color:#111;overflow-wrap:anywhere"><center><b style="font-size:16px">${esc(store)}</b>${address}${phone}<br><b>${esc(title)}</b></center><hr>Nota: ${esc(r.receiptNumber||'-')}<br>${customer}Waktu: ${new Date().toLocaleString('id-ID')}<hr><table style="width:100%;border-collapse:collapse">${lines}</table><hr>Total: <b>${money(r.salesTotal)}</b><br>Dibayar: ${money(r.paidTotal)}<br>Sisa: ${money(r.remaining)}<br>Uang diterima: ${money(r.cashReceived||p.cashReceived||p.paidAmount)}<br>Kembalian: ${money(r.changeGiven||0)}<br>Status: ${esc(r.paymentStatus||'')}<hr><center>${esc(footer)}</center></main>`;
- let root=document.getElementById('atfarmNativePrintRoot');
- if(!root){root=document.createElement('div');root.id='atfarmNativePrintRoot';document.body.appendChild(root);}
- root.innerHTML=receipt;
- let sawHidden=false,done=false;
- const cleanup=()=>{if(done)return;done=true;window.removeEventListener('afterprint',cleanup);document.removeEventListener('visibilitychange',onVisibility);setTimeout(()=>{if(root)root.innerHTML='';},250);};
- const onVisibility=()=>{if(document.hidden){sawHidden=true;}else if(sawHidden){setTimeout(cleanup,350);}};
- window.addEventListener('afterprint',cleanup,{once:true});document.addEventListener('visibilitychange',onVisibility);
- // Print di halaman yang sama: tidak bergantung pada popup atau izin pop-up Android.
- setTimeout(()=>{try{window.focus();window.print();}catch(e){cleanup();alert('Transaksi sudah tersimpan, tetapi print preview tidak dapat dibuka. Silakan cetak ulang dari Riwayat.');}},350);
+ return new Promise(resolve=>{
+  let cfg={};try{cfg=JSON.parse(localStorage.getItem('atfarm_app_settings_v73_'+String(branchId||'GLOBAL'))||'{}')}catch(e){}
+  const paper=cfg.paperWidth==='80'?'380px':cfg.paperWidth==='custom'?'340px':'260px';
+  const store=cfg.showLogo===false?'':(cfg.storeName||'AT FARM SAYUR'),title=cfg.receiptTitle||'NOTA PENJUALAN',footer=cfg.receiptFooter||'Terima kasih telah berbelanja';
+  const lines=p.items.map(x=>{const prod=products.find(y=>y.productId===x.productId),price=prod?Number(prod.sellingPrice):0;return `<tr><td>${esc(prod?prod.productName:x.productId)}<br>${x.quantity} x ${money(price)}</td><td style="text-align:right;white-space:nowrap">${money(x.quantity*price)}</td></tr>`}).join('');
+  const customer=cfg.showCustomer===false?'':`Pelanggan: ${esc(p.customerLabel)}<br>`,address=cfg.storeAddress?`<br>${esc(cfg.storeAddress)}`:'',phone=cfg.storePhone?`<br>${esc(cfg.storePhone)}`:'';
+  const receipt=`<main class="paper" style="width:${paper};max-width:100%;margin:0 auto;background:#fff;padding:14px;box-sizing:border-box;font:12px monospace;color:#111;overflow-wrap:anywhere"><center><b style="font-size:16px">${esc(store)}</b>${address}${phone}<br><b>${esc(title)}</b></center><hr>Nota: ${esc(r.receiptNumber||'-')}<br>${customer}Waktu: ${new Date().toLocaleString('id-ID')}<hr><table style="width:100%;border-collapse:collapse">${lines}</table><hr>Total: <b>${money(r.salesTotal)}</b><br>Dibayar: ${money(r.paidTotal)}<br>Sisa: ${money(r.remaining)}<br>Uang diterima: ${money(r.cashReceived||p.cashReceived||p.paidAmount)}<br>Kembalian: ${money(r.changeGiven||0)}<br>Status: ${esc(r.paymentStatus||'')}<hr><center>${esc(footer)}</center></main>`;
+  let root=document.getElementById('atfarmNativePrintRoot');
+  if(!root){root=document.createElement('div');root.id='atfarmNativePrintRoot';root.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#fff;overflow:auto;padding:12px;';document.body.appendChild(root);}
+  root.innerHTML=receipt;
+  const style=document.createElement('style');style.id='atfarmPrintStyle';style.textContent='@media screen{#atfarmNativePrintRoot{display:block!important}}@media print{body>*:not(#atfarmNativePrintRoot){display:none!important}#atfarmNativePrintRoot{position:static!important;display:block!important;overflow:visible!important;padding:0!important}#atfarmNativePrintRoot .paper{margin:0 auto!important}}';document.head.appendChild(style);
+  let done=false,sawHidden=false;
+  const cleanup=()=>{if(done)return;done=true;window.removeEventListener('afterprint',cleanup);document.removeEventListener('visibilitychange',onVisibility);setTimeout(()=>{root.remove();style.remove();resolve();},200);};
+  const onVisibility=()=>{if(document.hidden)sawHidden=true;else if(sawHidden)setTimeout(cleanup,500);};
+  window.addEventListener('afterprint',cleanup,{once:true});document.addEventListener('visibilitychange',onVisibility);
+  // Sedikit jeda agar tampilan nota selesai dirender sebelum dialog cetak dipanggil.
+  requestAnimationFrame(()=>setTimeout(()=>{try{window.focus();window.print();}catch(e){cleanup();alert('Transaksi sudah tersimpan. Print preview gagal dibuka; silakan cetak ulang dari Riwayat.');}},250));
+  // Fallback bila browser tidak mengirim afterprint/visibilitychange.
+  setTimeout(()=>{if(!done){cleanup();}},120000);
+ });
 }
 
 async function syncQueue(silent=false){
