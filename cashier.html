@@ -657,20 +657,17 @@ function commitSale(shouldPrint){
  const cartSnapshot=JSON.parse(JSON.stringify(c)), originalIndex=targetIndex>=0?targetIndex:active;
  const rollback=makeRollbackMeta(cartSnapshot,originalIndex);
  const payload={branchId,customerLabel:customerLabel,customerId:selectedMember?selectedMember.memberId:'',items:c.items.map(x=>({productId:x.productId,quantity:x.quantity})),paidAmount:Math.min(received,total),cashReceived:method==='TUNAI'?received:Math.min(received,total),paymentMethod:method,syncId:c.id,_shouldPrint:!!shouldPrint,...rollback};
- // Siapkan jendela cetak saat gesture klik masih aktif. Android/Chrome dapat memblokir
- // window.open yang baru dipanggil setelah respons server (async). Jendela ini baru diisi
- // setelah server mengonfirmasi transaksi, sehingga nota tidak pernah dicetak sebelum tersimpan.
- let printWindow=null;
- if(shouldPrint){
-  try{printWindow=window.open('about:blank','_blank');}catch(openError){printWindow=null;}
- }
+ // Cetak dilakukan pada halaman Kasir yang sama. Jangan membuka about:blank/window baru:
+ // Android PWA/Chrome dapat menampilkan tab kosong dan meninggalkan halaman nota di belakang.
+ // Preview nota dibuat setelah server mengonfirmasi transaksi; tombol CETAK memanggil window.print()
+ // langsung dari sentuhan pengguna.
+ const printWindow=null;
  // Antrean lokal sebagai pengaman. Keranjang tidak dihapus sampai server sukses dan proses cetak selesai.
  try{
   const q=readPendingSales();
   if(!q.some(x=>String(x.syncId||'')===String(payload.syncId)))q.push(payload);
   localStorage.setItem('atfarm_pending_sales',JSON.stringify(q));
  }catch(storageError){
-  if(printWindow&&!printWindow.closed)printWindow.close();
   alert('Transaksi belum dapat diamankan. Keranjang tetap utuh. Periksa ruang penyimpanan HP.');
   return;
  }
@@ -679,7 +676,6 @@ function commitSale(shouldPrint){
  if(info)info.textContent='Menyimpan transaksi ke server. Jangan tutup aplikasi sampai proses selesai.';
  renderPendingSalesNotice();
  if(!navigator.onLine){
-  if(printWindow&&!printWindow.closed)printWindow.close();
   alert('HP sedang offline. Transaksi belum tercatat di server. Keranjang tetap dipertahankan.');
   return;
  }
