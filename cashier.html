@@ -605,11 +605,11 @@ function sendPendingSale(payload,printWindow){
   loadReceivables();
   if(payload._shouldPrint){
    // Preview ditampilkan di halaman yang sama; tidak memakai popup yang sering diblokir Android.
-   printReceipt(r,payload,null,()=>finishCartAfterSave(syncId));
+   printReceipt(r,payload,printWindow,()=>finishCartAfterSave(syncId));
   }else{
    finishCartAfterSave(syncId);
   }
- }).catch(e=>recoverFailedSale(payload,e)).finally(()=>{
+ }).catch(e=>{if(printWindow&&!printWindow.closed){try{printWindow.close()}catch(_){}}recoverFailedSale(payload,e)}).finally(()=>{
   salesInFlight.delete(syncId);renderPendingSalesNotice();
  });
 }
@@ -656,8 +656,14 @@ function commitSale(shouldPrint){
  const cartSnapshot=JSON.parse(JSON.stringify(c)), originalIndex=targetIndex>=0?targetIndex:active;
  const rollback=makeRollbackMeta(cartSnapshot,originalIndex);
  const payload={branchId,customerLabel:customerLabel,customerId:selectedMember?selectedMember.memberId:'',items:c.items.map(x=>({productId:x.productId,quantity:x.quantity})),paidAmount:Math.min(received,total),cashReceived:method==='TUNAI'?received:Math.min(received,total),paymentMethod:method,syncId:c.id,_shouldPrint:!!shouldPrint,...rollback};
- // Tidak membuka window baru. Preview akan dibuat di dalam aplikasi setelah server menyimpan transaksi.
+ // Buka jendela cetak saat ketukan pengguna masih aktif agar Chrome Android tidak memblokir popup setelah respons server datang.
  let printWindow=null;
+ if(shouldPrint){
+  try{
+   printWindow=window.open('about:blank','atfarm_receipt_print');
+   if(printWindow){printWindow.document.open();printWindow.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font:16px Arial;padding:24px;text-align:center">Menyimpan transaksi dan menyiapkan nota…</body></html>');printWindow.document.close();}
+  }catch(e){printWindow=null;}
+ }
  // Antrean lokal sebagai pengaman. Keranjang tidak dihapus sampai server sukses DAN (jika cetak)
  // dialog cetak selesai ditutup oleh pengguna.
  try{
@@ -673,40 +679,40 @@ function commitSale(shouldPrint){
  if(info)info.textContent='Menyimpan transaksi ke server. Jangan tutup aplikasi sampai proses selesai.';
  renderPendingSalesNotice();
  if(!navigator.onLine){
+  if(printWindow&&!printWindow.closed)printWindow.close();
   alert('HP sedang offline. Transaksi belum tercatat di server. Keranjang tetap dipertahankan.');
   return;
  }
- sendPendingSale(payload,null);
+ sendPendingSale(payload,printWindow);
 }
 
  function printReceipt(r,p,w,onDone){
  let cfg={};try{cfg=JSON.parse(localStorage.getItem('atfarm_app_settings_v73_'+String(branchId||'GLOBAL'))||'{}')}catch(e){}
- const paper=cfg.paperWidth==='80'?'380px':cfg.paperWidth==='custom'?'340px':'260px';
+ const paper=cfg.paperWidth==='80'?'72mm':cfg.paperWidth==='custom'?'64mm':'54mm';
  const store=cfg.showLogo===false?'':(cfg.storeName||'AT FARM SAYUR'),title=cfg.receiptTitle||'NOTA PENJUALAN',footer=cfg.receiptFooter||'Terima kasih telah berbelanja';
- const lines=(p.items||[]).map(x=>{const prod=products.find(y=>String(y.productId)===String(x.productId)),price=prod?Number(prod.sellingPrice):Number(x.price||0);return `<tr><td>${esc(prod?prod.productName:(x.productName||x.productId))}<br>${x.quantity} x ${money(price)}</td><td style="text-align:right;white-space:nowrap">${money(x.quantity*price)}</td></tr>`}).join('');
- const customer=cfg.showCustomer===false?'':`Pelanggan: ${esc(p.customerLabel)}<br>`,address=cfg.storeAddress?`<br>${esc(cfg.storeAddress)}`:'',phone=cfg.storePhone?`<br>${esc(cfg.storePhone)}`:'';
- const receipt=`<main id="atfarmReceiptPaper" style="width:${paper};max-width:100%;margin:0 auto;background:#fff;padding:10px;box-sizing:border-box;font:12px monospace;color:#111;overflow-wrap:anywhere"><center><b style="font-size:16px">${esc(store)}</b>${address}${phone}<br><b>${esc(title)}</b></center><hr>Nota: ${esc(r&&r.receiptNumber||'-')}<br>${customer}Waktu: ${new Date().toLocaleString('id-ID')}<hr><table style="width:100%;border-collapse:collapse">${lines}</table><hr>Total: <b>${money(r&&r.salesTotal||0)}</b><br>Dibayar: ${money(r&&r.paidTotal||0)}<br>Sisa: ${money(r&&r.remaining||0)}<br>Uang diterima: ${money(r&&r.cashReceived||p.cashReceived||p.paidAmount||0)}<br>Kembalian: ${money(r&&r.changeGiven||0)}<br>Status: ${esc(r&&r.paymentStatus||'TERSIMPAN')}<hr><center>${esc(footer)}</center></main>`;
+ const lines=(p.items||[]).map(x=>{const prod=products.find(y=>String(y.productId)===String(x.productId)),price=prod?Number(prod.sellingPrice):Number(x.price||0);return `<tr><td style="padding:3px 0">${esc(prod?prod.productName:(x.productName||x.productId))}<br>${Number(x.quantity)||0} x ${money(price)}</td><td style="padding:3px 0;text-align:right;white-space:nowrap">${money((Number(x.quantity)||0)*price)}</td></tr>`}).join('');
+ const customer=cfg.showCustomer===false?'':`Pelanggan: ${esc(p.customerLabel||'Pelanggan umum')}<br>`,address=cfg.storeAddress?`<br>${esc(cfg.storeAddress)}`:'',phone=cfg.storePhone?`<br>${esc(cfg.storePhone)}`:'';
+ const receipt=`<main id="atfarmReceiptPaper" style="width:${paper};max-width:100%;margin:0 auto;background:#fff;padding:2mm;box-sizing:border-box;font:12px monospace;color:#111;overflow-wrap:anywhere"><center><b style="font-size:16px">${esc(store)}</b>${address}${phone}<br><b>${esc(title)}</b></center><hr>Nota: ${esc(r.receiptNumber||r.transactionId||'-')}<br>${customer}Waktu: ${new Date().toLocaleString('id-ID')}<hr><table style="width:100%;border-collapse:collapse">${lines}</table><hr>Total: <b>${money(r.salesTotal||0)}</b><br>Dibayar: ${money(r.paidTotal||0)}<br>Sisa: ${money(r.remaining||0)}<br>Uang diterima: ${money(r.cashReceived||p.cashReceived||p.paidAmount||0)}<br>Kembalian: ${money(r.changeGiven||0)}<br>Status: ${esc(r.paymentStatus||'LUNAS')}<hr><center>${esc(footer)}</center></main>`;
+ let finished=false;const finish=()=>{if(finished)return;finished=true;if(typeof onDone==='function')onDone();};
+ const html=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>@page{size:58mm auto;margin:2mm}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#111}body{font:12px monospace}#atfarmReceiptPaper{width:${paper};margin:0 auto}@media screen{body{padding:12px}.actions{display:flex;gap:8px;position:sticky;bottom:0;background:#fff;padding:12px 0}.actions button{flex:1;padding:14px;border:0;border-radius:9px;font-weight:700}.print{background:#167a4a;color:white}.done{background:#eee;color:#222}}</style></head><body>${receipt}<div class="actions"><button class="print" onclick="window.focus();window.print()">CETAK NOTA</button><button class="done" onclick="try{window.opener&&window.opener.postMessage({type:'ATFARM_PRINT_DONE',syncId:${JSON.stringify(String(p.syncId||''))}},'*')}catch(e){}window.close()">SELESAI · PELANGGAN BERIKUTNYA</button></div></body></html>`;
+ if(w&&!w.closed){
+  try{
+   w.document.open();w.document.write(html);w.document.close();w.focus();
+   setTimeout(()=>{try{if(!w.closed)w.print()}catch(e){}},500);
+   const handler=e=>{if(e.data&&e.data.type==='ATFARM_PRINT_DONE'&&String(e.data.syncId)===String(p.syncId||'')){window.removeEventListener('message',handler);finish();}};
+   window.addEventListener('message',handler);return;
+  }catch(e){try{w.close()}catch(_){}}
+ }
  const old=document.getElementById('atfarmPrintPreview');if(old)old.remove();
- const modal=document.createElement('div');modal.id='atfarmPrintPreview';
- modal.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#eef0f2;display:flex;flex-direction:column;overflow:auto;padding:12px;box-sizing:border-box;';
- const head=document.createElement('div');head.textContent='AT FARM SAYUR · NOTA PENJUALAN';head.style.cssText='font-weight:800;text-align:center;padding:8px;color:#173d2e;';
+ const modal=document.createElement('div');modal.id='atfarmPrintPreview';modal.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#fff;display:flex;flex-direction:column;overflow:auto;padding:12px;box-sizing:border-box;';
  const paperWrap=document.createElement('div');paperWrap.style.cssText='flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:12px 0;';paperWrap.innerHTML=receipt;
- const actions=document.createElement('div');actions.style.cssText='display:flex;gap:10px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));';
- const printBtn=document.createElement('button');printBtn.type='button';printBtn.textContent='BUKA PRINT PREVIEW';printBtn.style.cssText='flex:1;padding:15px;border:0;border-radius:12px;background:#2878ee;color:white;font-weight:800;font-size:15px;';
- const nextBtn=document.createElement('button');nextBtn.type='button';nextBtn.textContent='SELESAI · PELANGGAN BERIKUTNYA';nextBtn.style.cssText='flex:1;padding:13px;border:1px solid #aaa;border-radius:12px;background:white;color:#222;font-weight:700;font-size:13px;';
- let finished=false,printAttempts=0;
- const finish=()=>{if(finished)return;finished=true;const st=document.getElementById('atfarmPrintOnlyStyle');if(st)st.remove();modal.remove();if(typeof onDone==='function')onDone();};
- const openNativePrint=()=>{printAttempts++;try{window.focus();window.print();return true;}catch(err){const msg=document.getElementById('atfarmPrintStatus');if(msg)msg.textContent='Menu cetak tidak berhasil dibuka. Tekan tombol BUKA PRINT PREVIEW untuk mencoba lagi.';return false;}};
- printBtn.onclick=()=>openNativePrint();
- nextBtn.onclick=finish;
- const status=document.createElement('div');status.id='atfarmPrintStatus';status.textContent='Membuka menu cetak Android…';status.style.cssText='text-align:center;font-size:12px;color:#455;padding:6px;';
- actions.append(printBtn,nextBtn);modal.append(head,paperWrap,status,actions);document.body.appendChild(modal);
- let style=document.getElementById('atfarmPrintOnlyStyle');if(style)style.remove();style=document.createElement('style');style.id='atfarmPrintOnlyStyle';
- style.textContent='@media print{@page{size:58mm auto;margin:2mm}html,body{margin:0!important;padding:0!important;background:#fff!important}body>*:not(#atfarmPrintPreview){display:none!important}#atfarmPrintPreview{position:static!important;inset:auto!important;display:block!important;background:#fff!important;padding:0!important;overflow:visible!important}#atfarmPrintPreview>div:first-child{display:none!important}#atfarmPrintPreview>div:nth-child(2){display:block!important;overflow:visible!important;padding:0!important}#atfarmPrintPreview #atfarmReceiptPaper{width:54mm!important;max-width:54mm!important;margin:0 auto!important;padding:0!important}#atfarmPrintPreview>div:nth-child(3),#atfarmPrintPreview>div:nth-child(4){display:none!important}}';
- document.head.appendChild(style);
- // Jangan mengandalkan afterprint untuk menghapus keranjang: sejumlah Android memicu event terlalu cepat.
- // Cetak dipanggil setelah modal/nota terpasang; tombol manual tetap tersedia jika browser memblokir pemanggilan otomatis.
- setTimeout(()=>{if(!finished){openNativePrint();const st=document.getElementById('atfarmPrintStatus');if(st)st.textContent='Jika dialog cetak tidak muncul, tekan BUKA PRINT PREVIEW. Transaksi sudah tersimpan.';}},350);
+ const actions=document.createElement('div');actions.style.cssText='display:flex;gap:10px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:#fff;';
+ const printBtn=document.createElement('button');printBtn.type='button';printBtn.textContent='CETAK NOTA';printBtn.style.cssText='flex:1;padding:16px;border:0;border-radius:12px;background:#167a4a;color:#fff;font-weight:800;font-size:16px;';
+ const doneBtn=document.createElement('button');doneBtn.type='button';doneBtn.textContent='SELESAI · PELANGGAN BERIKUTNYA';doneBtn.style.cssText='flex:1;padding:14px;border:1px solid #aaa;border-radius:12px;background:#eee;color:#222;font-weight:700;font-size:13px;';
+ printBtn.onclick=()=>{try{window.focus();window.print()}catch(e){alert('Cetak gagal dibuka. Transaksi tetap tersimpan dan nota dapat dicetak ulang.')}};
+ doneBtn.onclick=()=>{modal.remove();finish()};
+ actions.append(printBtn,doneBtn);modal.append(paperWrap,actions);document.body.appendChild(modal);
+ const style=document.createElement('style');style.id='atfarmPrintOnlyStyle';style.textContent='@media print{@page{size:58mm auto;margin:2mm}body>*:not(#atfarmPrintPreview){display:none!important}#atfarmPrintPreview{position:static!important;display:block!important;padding:0!important}#atfarmPrintPreview>div:first-child{display:block!important;overflow:visible!important;padding:0!important}#atfarmReceiptPaper{width:54mm!important;max-width:54mm!important;margin:0 auto!important;padding:0!important}#atfarmPrintPreview>div:last-child{display:none!important}}';document.head.appendChild(style);
 }
 
 function renderReceivablesReadOnly(rows,targetId){
