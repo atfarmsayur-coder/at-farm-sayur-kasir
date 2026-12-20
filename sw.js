@@ -1,5 +1,15 @@
-const CACHE='atfarm-kasir-mobile-v1';
-const FILES=['./','./index.html','./cashier.html','./config.js','./api.js','./manifest.webmanifest','./logo-at-farm-asli.jpeg','./icon-192.png','./icon-512.png'];
-self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));self.skipWaiting()});
-self.addEventListener('activate',event=>{event.waitUntil((async()=>{for(const key of await caches.keys())if(key!==CACHE)await caches.delete(key);await self.clients.claim()})())});
-self.addEventListener('fetch',event=>{if(event.request.method!=='GET')return;const url=new URL(event.request.url);if(url.origin!==location.origin)return;if(event.request.mode==='navigate'){event.respondWith(fetch(event.request).then(response=>{if(response.ok)caches.open(CACHE).then(cache=>cache.put(event.request,response.clone()));return response}).catch(async()=>(await caches.match(event.request))||(await caches.match('./cashier.html'))));return;}event.respondWith(caches.match(event.request).then(hit=>hit||fetch(event.request).then(response=>{if(response.ok)caches.open(CACHE).then(cache=>cache.put(event.request,response.clone()));return response})));});
+const CACHE='atfarm-v69-tombol-bayar-riwayat';
+const FILES=['./','./index.html','./operational.html','./admin.html','./cashier.html','./config.js','./api.js','./manifest.webmanifest','./logo-at-farm-asli.jpeg'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));self.skipWaiting()});
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==CACHE)await caches.delete(k);await self.clients.claim()})())});
+self.addEventListener('fetch',e=>{
+ if(e.request.method!=='GET')return;
+ const u=new URL(e.request.url);if(u.origin!==location.origin)return;
+ if(e.request.mode==='navigate'){
+  e.respondWith(fetch(e.request).then(r=>{if(r.ok){const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));}return r}).catch(async()=> (await caches.match(e.request))||(await caches.match('./index.html'))));return;
+ }
+ e.respondWith(caches.match(e.request).then(hit=>{
+  const network=fetch(e.request).then(r=>{if(r.ok){const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));}return r});
+  return hit||network.catch(()=>caches.match(e.request));
+ }));
+});
