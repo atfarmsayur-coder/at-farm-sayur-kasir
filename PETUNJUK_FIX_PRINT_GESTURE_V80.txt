@@ -1,0 +1,17 @@
+AT FARM SAYUR KASIR — V80 FIX BAYAR & PRINT
+
+Dibangun dari ZIP repository Kasir yang diunggah pada 20 Desember 2026.
+
+Perubahan terbatas:
+- cashier.html: jendela cetak disiapkan langsung pada sentuhan tombol BAYAR & PRINT, sebelum permintaan simpan transaksi berjalan. Setelah server mengonfirmasi transaksi, nota dimasukkan ke jendela tersebut dan dialog cetak dipanggil.
+- Jika browser memblokir jendela baru, aplikasi menampilkan preview nota di dalam halaman dengan tombol CETAK NOTA.
+- Keranjang hanya diselesaikan setelah langkah cetak/penyelesaian pengguna; kegagalan simpan menutup jendela cetak dan memulihkan keranjang.
+- sw.js: cache khusus Kasir diperbarui; aktivasi tidak lagi menghapus cache aplikasi lain pada origin yang sama.
+
+Tidak diubah:
+- Code.gs, api.js, config.js, admin.html, operational.html, database, backend, endpoint API, logo AT asli, dan struktur data.
+
+Catatan:
+- Pembayaran memerlukan koneksi dan konfirmasi backend.
+- Dialog cetak bergantung pada dukungan Android Chrome/WebView dan layanan cetak yang terpasang.
+- Uji dahulu dengan transaksi nominal kecil dan pastikan transaksi muncul satu kali di Riwayat.
