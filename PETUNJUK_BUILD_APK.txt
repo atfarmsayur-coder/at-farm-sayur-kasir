@@ -1,0 +1,21 @@
+AT FARM SAYUR KASIR V84 — ANDROID STUDIO PROJECT
+
+Isi:
+- Project Android Studio native WebView.
+- Aplikasi portrait (lock mobile).
+- Zoom dinonaktifkan.
+- Warna status bar dan navigation bar mengikuti hijau AT FARM.
+- Seluruh file web V84 disertakan pada app/src/main/assets/www.
+- Pemanggilan window.print() pada kasir diarahkan ke Android PrintManager.
+
+MEMBUAT APK:
+1. Buka folder AT_FARM_SAYUR_KASIR_ANDROID_V84 di Android Studio.
+2. Tunggu Gradle Sync selesai.
+3. Pilih Build > Build Bundle(s) / APK(s) > Build APK(s).
+4. APK debug berada di app/build/outputs/apk/debug/app-debug.apk.
+
+CATATAN PENTING:
+Paket ini adalah proyek Android Studio lengkap, bukan file APK hasil kompilasi.
+Lingkungan pembuat paket ini tidak memiliki Android SDK/Gradle, sehingga APK biner
+tidak dapat dikompilasi atau diuji di sini. Android Studio perlu mengunduh komponen
+Gradle/SDK yang sesuai. Aplikasi membutuhkan internet untuk layanan backend AT FARM.

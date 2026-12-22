@@ -1,0 +1,12 @@
+{
+  "name":"AT FARM SAYUR",
+  "short_name":"AT FARM",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#f1f6f2",
+  "theme_color":"#0c3929",
+  "icons":[
+    {"src":"./logo-at-farm-asli.jpeg","sizes":"any","type":"image/jpeg","purpose":"any"}
+  ]
+}
