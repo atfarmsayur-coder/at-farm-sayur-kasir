@@ -1,0 +1,17 @@
+BUILD APK MELALUI GITHUB ACTIONS
+
+Project ini sudah memiliki konfigurasi Android WebView portrait (lock mobile) dan
+workflow otomatis untuk mengompilasi APK.
+
+Langkah:
+1. Buat repository GitHub baru atau buka repository AT FARM SAYUR milik Anda.
+2. Upload seluruh isi folder proyek ini ke branch main (termasuk folder .github).
+3. Buka tab Actions di GitHub.
+4. Pilih "Build AT FARM SAYUR KASIR APK", lalu klik Run workflow (atau tunggu push selesai).
+5. Setelah status hijau, buka hasil workflow dan unduh artifact "AT-FARM-SAYUR-KASIR-APK".
+6. Ekstrak ZIP artifact; di dalamnya ada file .apk untuk dipasang di Android.
+
+Catatan:
+- APK belum dikompilasi di paket ini; kompilasi dijalankan oleh GitHub Actions.
+- Aplikasi mengunci orientasi portrait dan menonaktifkan zoom WebView sesuai konfigurasi Android.
+- Instalasi dari luar Play Store mungkin meminta izin "Install unknown apps".
