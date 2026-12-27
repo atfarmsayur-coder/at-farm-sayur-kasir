@@ -1,0 +1,9 @@
+V91 - ALUR SIMPAN DAHULU, CETAK KEMUDIAN
+
+- Saat BAYAR & PRINT diproses, overlay MENYIMPAN TRANSAKSI tampil.
+- Overlay hanya ditutup pada finally setelah permintaan server selesai.
+- Nota hanya dibuka setelah respons uiCreateSale memiliki receiptNumber dan transactionId.
+- printReceipt juga memeriksa dua field konfirmasi tersebut sebagai pagar tambahan.
+- Jika server gagal atau respons tidak lengkap, tidak ada nota cetak; keranjang dipertahankan
+  oleh recoverFailedSale dan alasan kegagalan ditampilkan.
+- Tombol CETAK hanya ada di layar nota yang dibuat setelah konfirmasi server.
