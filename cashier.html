@@ -600,7 +600,7 @@ function restorePendingSale(syncId){
 function removePendingSale(syncId){const q=readPendingSales();const item=q.find(x=>String(x.syncId||'')===String(syncId));if(item&&salesInFlight.has(String(syncId)))return false;writePendingSales(q.filter(x=>String(x.syncId||'')!==String(syncId)));return true;}
 function sendPendingSale(payload,printWindow){
  const syncId=String(payload.syncId||'');
- if(!navigator.onLine||!token){alert('Koneksi belum tersedia. Transaksi belum tercatat di server dan keranjang tetap dipertahankan.');return;}
+ if(!token){alert('Sesi kasir belum tersedia. Silakan masuk kembali.');return;}
  if(salesInFlight.has(syncId))return;
  salesInFlight.add(syncId);renderPendingSalesNotice();
  call('uiCreateSale',token,payload).then(r=>{
@@ -616,7 +616,6 @@ function sendPendingSale(payload,printWindow){
    finishCartAfterSave(syncId);
   }
  }).catch(e=>recoverFailedSale(payload,e)).finally(()=>{
-  showPaymentProcessing(false);
   salesInFlight.delete(syncId);renderPendingSalesNotice();
  });
 }
@@ -643,23 +642,6 @@ function reconcileCartProducts(cart){
  }
  if(changes.length){persist();renderCarts();}
  return changes;
-}
-
-
-function showPaymentProcessing(show,message){
- let el=document.getElementById('atfarmPaymentProcessing');
- if(show){
-  if(!el){
-   el=document.createElement('div');el.id='atfarmPaymentProcessing';
-   el.style.cssText='position:fixed;inset:0;z-index:2147482500;background:rgba(10,25,18,.58);display:flex;align-items:center;justify-content:center;padding:22px;box-sizing:border-box;';
-   el.innerHTML='<div style="width:min(330px,100%);background:#fff;border-radius:16px;padding:24px 20px;text-align:center;box-shadow:0 12px 40px #0003;font-family:Arial,sans-serif"><div style="width:34px;height:34px;border:4px solid #dcebe1;border-top-color:#147548;border-radius:50%;margin:0 auto 16px;animation:atfarmSpin .8s linear infinite"></div><b style="display:block;font-size:17px;color:#173629;margin-bottom:8px">Memproses pembayaran</b><div id="atfarmPaymentProcessingText" style="font-size:13px;color:#587063;line-height:1.5">Menyimpan transaksi. Mohon tunggu, jangan tekan tombol lagi.</div></div>';
-   const st=document.createElement('style');st.id='atfarmPaymentProcessingStyle';st.textContent='@keyframes atfarmSpin{to{transform:rotate(360deg)}}';document.head.appendChild(st);
-   document.body.appendChild(el);
-  }
-  const t=document.getElementById('atfarmPaymentProcessingText');if(t)t.textContent=message||'Menyimpan transaksi. Mohon tunggu, jangan tekan tombol lagi.';
- }else{
-  if(el)el.remove();const st=document.getElementById('atfarmPaymentProcessingStyle');if(st)st.remove();
- }
 }
 
 function commitSale(shouldPrint){
@@ -694,12 +676,7 @@ function commitSale(shouldPrint){
  }
  const info=document.getElementById('syncInfo');
  if(info)info.textContent='Menyimpan transaksi ke server. Jangan tutup aplikasi sampai proses selesai.';
- showPaymentProcessing(true,'Menyimpan transaksi ke server. Mohon tunggu, jangan tekan tombol lagi.');
  renderPendingSalesNotice();
- if(!navigator.onLine){
-  alert('HP sedang offline. Transaksi belum tercatat di server. Keranjang tetap dipertahankan.');
-  return;
- }
  sendPendingSale(payload,null);
 }
 
@@ -726,7 +703,7 @@ function commitSale(shouldPrint){
  // Gunakan window.print() pada dokumen utama. Android Chrome tidak konsisten
  // menjalankan PrintManager dari iframe tersembunyi.
  const style=document.createElement('style');style.id='atfarmPrintOnlyStyle';
- style.textContent='@media print{@page{size:58mm auto;margin:2mm}body>*:not(#atfarmPrintPreview){display:none!important}#atfarmPrintPreview,#atfarmPrintPreview *{visibility:visible!important}#atfarmPrintPreview{position:static!important;inset:auto!important;display:block!important;visibility:visible!important;background:#fff!important;padding:0!important;overflow:visible!important}#atfarmPrintPreview>div:first-child{display:block!important;overflow:visible!important;padding:0!important}#atfarmPrintPreview #atfarmReceiptPaper{width:54mm!important;max-width:54mm!important;margin:0 auto!important;padding:0!important}#atfarmPrintPreview>div:last-child{display:none!important}}';
+ style.textContent='@media print{@page{size:58mm auto;margin:2mm}body>*:not(#atfarmPrintPreview){display:none!important}#atfarmPrintPreview{position:static!important;inset:auto!important;display:block!important;background:#fff!important;padding:0!important;overflow:visible!important}#atfarmPrintPreview>div:first-child{display:block!important;overflow:visible!important;padding:0!important}#atfarmPrintPreview #atfarmReceiptPaper{width:54mm!important;max-width:54mm!important;margin:0 auto!important;padding:0!important}#atfarmPrintPreview>div:last-child{display:none!important}}';
  document.head.appendChild(style);
  const cleanup=()=>{style.remove();};
  window.addEventListener('afterprint',()=>{cleanup();finish();},{once:true});

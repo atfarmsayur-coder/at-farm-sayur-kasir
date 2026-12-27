@@ -1,0 +1,14 @@
+V88 - FIX FALSE OFFLINE
+
+Perbaikan:
+- Tidak lagi menjadikan navigator.onLine sebagai syarat awal transaksi.
+- Aplikasi mencoba POST langsung ke API Worker.
+- Status online/offline diputuskan dari hasil permintaan API sebenarnya.
+- Tombol BAYAR & PRINT tidak dihentikan hanya karena navigator.onLine=false.
+- Jika permintaan API benar-benar gagal, transaksi tetap tidak dianggap tersimpan dan
+  keranjang tetap dipertahankan.
+
+Penting:
+- Ini tidak memperbaiki API Worker yang sedang mati, URL salah, CORS, atau internet yang
+  benar-benar putus. Jika POST gagal, pesan error server/jaringan akan tampil.
+- Build APK melalui GitHub Actions workflow build-apk.yml.
