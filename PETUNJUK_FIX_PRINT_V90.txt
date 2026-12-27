@@ -1,0 +1,16 @@
+V90 - HAPUS KONFLIK CSS CETAK LAMA
+
+Temuan pada sumber:
+- Terdapat stylesheet lama #atfarm-native-print-style yang menyembunyikan semua
+  elemen body pada media print dan hanya membuka #atfarmNativePrintRoot.
+- Nota transaksi yang aktual dibuat oleh printReceipt memakai #atfarmPrintPreview,
+  bukan #atfarmNativePrintRoot.
+- Karena dua target berbeda, stylesheet lama berkonflik dengan preview nota.
+
+Perbaikan:
+- Hapus stylesheet lama yang menunjuk target nota yang tidak dipakai.
+- Sebelum membuka dialog print, hapus juga stylesheet lama jika masih ada.
+- Gunakan stylesheet print khusus untuk #atfarmPrintPreview dan sembunyikan elemen lain.
+
+Build APK melalui GitHub Actions. Uji browser/PWA setelah mengganti file cashier.html
+yang diterbitkan GitHub Pages; pastikan deploy cache sudah diperbarui.
