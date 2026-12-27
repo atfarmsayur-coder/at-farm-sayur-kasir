@@ -1,0 +1,11 @@
+V89 - FIX PREVIEW CETAK PUTIH
+
+Penyebab: aturan cetak global menyembunyikan semua elemen body (visibility:hidden).
+Elemen nota #atfarmPrintPreview beserta anak-anaknya belum seluruhnya dipaksa terlihat
+dalam mode print, sehingga Android print preview menampilkan lembar putih.
+
+Perbaikan: paksa #atfarmPrintPreview dan seluruh turunannya visibility:visible,
+display:revert, opacity:1 saat media print. Elemen nota juga dipaksa display:block.
+
+Paket memuat perubahan pada cashier.html root dan app/src/main/assets/www/cashier.html.
+Build APK tetap melalui GitHub Actions.
