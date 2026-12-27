@@ -1,0 +1,13 @@
+V87 - RESPONS SAAT BAYAR & PRINT
+
+Perubahan:
+- Saat tombol BAYAR & PRINT ditekan, overlay proses langsung tampil.
+- Overlay menjelaskan bahwa aplikasi sedang menyimpan transaksi di server dan mencegah
+  pengguna menekan tombol berulang kali.
+- Setelah server merespons sukses, overlay ditutup dan pratinjau nota dibuka.
+- Jika server gagal, alur pemulihan yang sudah ada tetap dijalankan; overlay ditutup.
+- CSS cetak memastikan preview nota tetap terlihat saat dicetak.
+
+Catatan: V87 tidak memotong atau melewati penyimpanan server. Waktu tunggu server tetap
+bergantung pada koneksi dan respons backend; perubahan ini membuat prosesnya terlihat,
+bukan menjanjikan server menjadi lebih cepat.
