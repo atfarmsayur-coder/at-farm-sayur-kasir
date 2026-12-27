@@ -1,0 +1,11 @@
+V86 - FIX PRINT PREVIEW KOSONG
+
+Akar masalah: CSS @media print lama menyembunyikan semua elemen body dan hanya
+menampilkan #atfarmNativePrintRoot, sedangkan nota aktual dirender di
+#atfarmPrintPreview. Akibatnya Android PrintManager menampilkan halaman putih.
+
+Perbaikan: CSS cetak pada #atfarmPrintPreview dan seluruh turunannya dipaksa
+visibility:visible saat mode print, serta modal nota tetap menjadi konten cetak.
+
+APK dibuat melalui GitHub Actions: tab Actions > Build AT FARM SAYUR KASIR APK
+> Run workflow > unduh artifact AT-FARM-SAYUR-KASIR-APK-V86.

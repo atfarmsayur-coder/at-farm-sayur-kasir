@@ -707,7 +707,7 @@ function commitSale(shouldPrint){
  // Gunakan window.print() pada dokumen utama. Android Chrome tidak konsisten
  // menjalankan PrintManager dari iframe tersembunyi.
  const style=document.createElement('style');style.id='atfarmPrintOnlyStyle';
- style.textContent='@media print{@page{size:58mm auto;margin:2mm}body>*:not(#atfarmPrintPreview){display:none!important}#atfarmPrintPreview{position:static!important;inset:auto!important;display:block!important;background:#fff!important;padding:0!important;overflow:visible!important}#atfarmPrintPreview>div:first-child{display:block!important;overflow:visible!important;padding:0!important}#atfarmPrintPreview #atfarmReceiptPaper{width:54mm!important;max-width:54mm!important;margin:0 auto!important;padding:0!important}#atfarmPrintPreview>div:last-child{display:none!important}}';
+ style.textContent='@media print{@page{size:58mm auto;margin:2mm}body>*:not(#atfarmPrintPreview){display:none!important}#atfarmPrintPreview,#atfarmPrintPreview *{visibility:visible!important}#atfarmPrintPreview{position:static!important;inset:auto!important;display:block!important;visibility:visible!important;background:#fff!important;padding:0!important;overflow:visible!important}#atfarmPrintPreview>div:first-child{display:block!important;overflow:visible!important;padding:0!important}#atfarmPrintPreview #atfarmReceiptPaper{width:54mm!important;max-width:54mm!important;margin:0 auto!important;padding:0!important}#atfarmPrintPreview>div:last-child{display:none!important}}';
  document.head.appendChild(style);
  const cleanup=()=>{style.remove();};
  window.addEventListener('afterprint',()=>{cleanup();finish();},{once:true});
