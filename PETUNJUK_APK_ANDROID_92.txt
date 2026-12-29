@@ -1,0 +1,26 @@
+AT FARM SAYUR KASIR - ANDROID APK BUILD 92
+
+Perubahan utama:
+- Aplikasi Android langsung membuka cashier.html (Kasir), bukan index.html (panel).
+- Orientasi portrait dikunci.
+- Zoom dinonaktifkan.
+- Internet permission aktif untuk komunikasi ke backend.
+- JavaScript bridge ATFarmNative tersedia untuk pemanggilan print dari WebView.
+- APK debug dibangun dan diunggah sebagai artifact GitHub Actions.
+
+CARA MENGHASILKAN APK:
+1. Unggah seluruh isi folder proyek ini ke repository GitHub Anda (branch main).
+2. Pastikan file .github/workflows/build-apk.yml ikut terunggah.
+3. Buka tab Actions.
+4. Pilih "Build APK AT FARM SAYUR KASIR".
+5. Klik Run workflow jika belum berjalan otomatis.
+6. Tunggu sampai status workflow hijau.
+7. Buka hasil workflow dan unduh artifact "AT-FARM-SAYUR-KASIR-APK-92".
+8. Ekstrak artifact ZIP; file app-debug.apk di dalamnya adalah file instalasi Android.
+9. Kirim app-debug.apk ke HP, buka file tersebut, lalu izinkan instalasi dari sumber ini jika Android memintanya.
+
+CATATAN:
+- ZIP proyek ini bukan APK; APK baru tersedia setelah GitHub Actions sukses.
+- APK debug dapat dipasang untuk uji coba. Untuk pembaruan berikutnya, instalasi versi
+  dengan applicationId yang sama dapat menimpa versi lama jika signature cocok.
+- Proyek ini memakai file cashier.html dan api.js/config.js yang ada dalam arsip sumber.
