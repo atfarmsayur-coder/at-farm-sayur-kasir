@@ -1,0 +1,26 @@
+PWA INSTALL - AT FARM SAYUR KASIR
+
+Paket ini membuat halaman cashier.html dapat dipasang dari Chrome sebagai aplikasi PWA.
+Start URL: ./cashier.html
+Scope: folder GitHub Pages /at-farm-sayur-kasir/
+Orientasi: portrait; viewport sudah mengunci zoom pada halaman Kasir.
+
+CARA MEMASANG DI GITHUB:
+1. Ekstrak ZIP ini.
+2. Unggah/ganti file di root repository GitHub Pages at-farm-sayur-kasir dengan file
+   dari folder at-farm-sayur-kasir-main. Jangan unggah folder luarnya sebagai subfolder.
+3. Pastikan cashier.html, sw.js, manifest-kasir.webmanifest, icon-192.png,
+   icon-512.png, api.js, dan config.js berada pada folder yang sama di root repo.
+4. Commit perubahan ke branch yang dipakai GitHub Pages.
+5. Tunggu deployment Pages selesai.
+6. Di HP Android buka:
+   https://atfarmsayur-coder.github.io/at-farm-sayur-kasir/cashier.html
+7. Di Chrome tekan menu ⋮ > Instal aplikasi / Tambahkan ke layar utama.
+   Jika tombol PASANG APLIKASI muncul di halaman, tombol itu juga dapat digunakan.
+
+CATATAN:
+- PWA bukan APK. Chrome memasangnya sebagai aplikasi web dengan ikon sendiri.
+- PWA tetap memerlukan internet untuk menyimpan transaksi ke backend.
+- Service worker hanya mengelola cache bernama atfarm-kasir-pwa-* dan tidak menghapus
+  cache aplikasi lain.
+- Browser Chrome Android versi terbaru direkomendasikan.
