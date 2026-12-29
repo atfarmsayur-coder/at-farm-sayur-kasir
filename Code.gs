@@ -954,6 +954,7 @@ const UI_API_METHODS_ = {
   uiAddPayment: uiAddPayment,
   uiListReceivables: uiListReceivables,
   uiCashierPurchaseHistory: uiCashierPurchaseHistory,
+  uiCashierTransactionDetail: uiCashierTransactionDetail,
   uiCashierUpdateProfile: uiCashierUpdateProfile,
   uiV18ListBranches: uiV18ListBranches,
   uiV18SaveBranch: uiV18SaveBranch,
@@ -1111,6 +1112,25 @@ function uiCashierPurchaseHistory(token,branchId){
   return v62WithBranch_(bid,()=>rowsAsObjects_('TRANSAKSI').filter(t=>String(t.branchId)===bid && String(t.createdBy)===String(user.userId) && String(t.status)!=='DIBATALKAN')
     .sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,300).map(t=>({transactionId:String(t.transactionId),receiptNumber:String(t.receiptNumber),customerLabel:String(t.customerLabel||'Pelanggan umum'),createdAt:String(t.createdAt),salesTotal:Number(t.salesTotal||0),paidTotal:Number(t.paidTotal||0),remaining:Math.max(0,Number(t.salesTotal||0)-Number(t.paidTotal||0)),paymentStatus:String(t.paymentStatus||'')})));
 }
+function uiCashierTransactionDetail(token, branchId, transactionId){
+  const user=requireSession_(token);
+  if(String(user.role||'').toUpperCase()!=='KASIR') throw new Error('ROLE_FORBIDDEN');
+  const allowed=String(user.branchIds||'').split(',').map(x=>x.trim()).filter(Boolean);
+  const bid=String(branchId||''), txId=String(transactionId||'');
+  if(!bid || !allowed.includes(bid)) throw new Error('BRANCH_ACCESS_DENIED');
+  if(!txId) throw new Error('TRANSACTION_ID_REQUIRED');
+  return v62WithBranch_(bid,()=>{
+    const tx=rowsAsObjects_('TRANSAKSI').find(t=>String(t.transactionId)===txId && String(t.branchId)===bid && String(t.createdBy)===String(user.userId));
+    if(!tx) throw new Error('TRANSACTION_NOT_FOUND_OR_NOT_OWNED');
+    const details=rowsAsObjects_('DETAIL_TRANSAKSI').filter(d=>String(d.transactionId)===txId).map(d=>({
+      productId:String(d.productId||''),productName:String(d.productNameSnapshot||''),quantity:Number(d.quantity||0),unit:String(d.unit||''),
+      sellingPrice:Number(d.sellingPriceSnapshot||0),lineTotal:Number(d.lineSalesTotal||0)
+    }));
+    const payments=rowsAsObjects_('PEMBAYARAN').filter(x=>String(x.transactionId)===txId).map(x=>({amount:Number(x.amount||0),method:String(x.method||''),createdAt:String(x.createdAt||''),note:String(x.note||'')}));
+    return {transaction:{transactionId:txId,branchId:bid,receiptNumber:String(tx.receiptNumber||''),customerLabel:String(tx.customerLabel||''),status:String(tx.status||''),paymentStatus:String(tx.paymentStatus||''),salesTotal:Number(tx.salesTotal||0),paidTotal:Number(tx.paidTotal||0),remaining:Math.max(0,Number(tx.salesTotal||0)-Number(tx.paidTotal||0)),createdAt:String(tx.createdAt||''),createdBy:String(tx.createdBy||'')},details,payments};
+  });
+}
+
 function uiCashierUpdateProfile(token,payload){
   const user=requireSession_(token); if(String(user.role||'').toUpperCase()!=='KASIR') throw new Error('ROLE_FORBIDDEN');
   const name=String((payload||{}).displayName||'').trim(); if(!name||name.length>80) throw new Error('NAMA_TAMPILAN_TIDAK_VALID');

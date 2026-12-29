@@ -1,0 +1,15 @@
+PENAMBAHAN RIWAYAT TRANSAKSI KASIR
+
+Perubahan pada paket ini:
+1. Riwayat pembelian tetap hanya menampilkan transaksi yang dibuat oleh akun kasir yang sedang login.
+2. Tombol DETAIL membuka rincian barang, total, pembayaran, dan sisa transaksi.
+3. CETAK ULANG NOTA menggunakan data transaksi yang sudah tersimpan di server.
+4. KIRIM WA menyiapkan teks nota untuk dibagikan melalui WhatsApp.
+5. API detail transaksi memeriksa sesi kasir, cabang yang diizinkan, dan createdBy di sisi server.
+
+PENTING:
+- Kode Cloudflare Worker tidak perlu diubah.
+- Perubahan Code.gs harus dipublikasikan ke deployment Google Apps Script yang digunakan Worker.
+- File cashier.html, api.js, dan file aplikasi lainnya harus dipublikasikan ke GitHub Pages.
+- Setelah deploy, uji dengan dua akun kasir. Akun A tidak boleh dapat membuka detail transaksi akun B.
+- Edit transaksi belum diaktifkan pada paket ini. Fitur edit memerlukan koreksi stok, mutasi stok, pembayaran, dan snapshot laba secara atomik; tombol edit sengaja tidak ditampilkan agar data keuangan tidak rusak.

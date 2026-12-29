@@ -13,7 +13,7 @@
     'uiAdminMe','uiListProducts','uiAdminListStock','uiAdminListTransactions','uiAdminReport',
     'uiAdminListExpenses','uiAdminListSuppliers','uiAdminListPurchases','uiAdminListStockMovements',
     'uiAdminListSupplierPayments','uiListMembers','uiCashierCatalog','uiCashierBranches',
-    'uiListReceivables','uiCashierPurchaseHistory','uiV18ListBranches','uiV18ListUsers',
+    'uiListReceivables','uiCashierPurchaseHistory','uiCashierTransactionDetail','uiV18ListBranches','uiV18ListUsers',
     'uiBranchCatalog','uiBranchListStaff'
   ]);
   let dbPromise;
