@@ -1,0 +1,30 @@
+AT FARM SAYUR KASIR — V93 PENGATURAN DISKON
+
+ISI PEMBARUAN
+- Pengaturan diskon member oleh Admin per cabang. Default syarat awal 50 transaksi berhasil (dapat diubah Admin).
+- Pengaturan diskon pembelian banyak berdasarkan minimal subtotal.
+- Diskon dapat berbentuk persentase atau nominal rupiah.
+- Jika dua program memenuhi syarat bersamaan, sistem menerapkan satu diskon dengan nilai potongan terbesar (tidak ditumpuk).
+- Server Google Apps Script menghitung ulang diskon saat transaksi disimpan; nilai diskon dari browser tidak dipercaya.
+- Riwayat transaksi menyimpan subtotal awal, diskon, jenis/nilai diskon, ID member, dan jumlah transaksi member sebelum transaksi ini.
+- Diskon dialokasikan ke detail transaksi secara proporsional agar laba setelah diskon ikut dihitung.
+- Kasir hanya melihat status kelayakan dan nominal potongan; tidak dapat mengubah kebijakan diskon.
+
+CARA PEMASANGAN
+1. Cadangkan proyek Apps Script dan repo GitHub Pages terlebih dahulu.
+2. Perbarui file Code.gs pada proyek Google Apps Script dengan Code.gs dari paket ini.
+3. Deploy Apps Script sebagai versi baru (jenis deployment Web App tetap sama). URL Web App tidak perlu diganti jika deployment yang sama diperbarui.
+4. Jangan mengubah Cloudflare Worker; format pemanggilan API yang digunakan tetap uiCall.
+5. Unggah/ganti file admin.html dan cashier.html pada repo GitHub Pages dengan file dari paket ini. File pendukung lain tetap disertakan sesuai struktur ZIP.
+6. Buka Admin > Pengaturan Aplikasi > pilih cabang > Pengaturan Diskon Transaksi. Isi dan simpan kebijakan.
+7. Buka Kasir, muat ulang katalog, pilih member atau masukkan barang, lalu periksa potongan sebelum penotalan.
+
+ATURAN PENGHITUNGAN MEMBER
+- Member memenuhi syarat jika jumlah transaksi sebelumnya yang tersimpan dan tidak dibatalkan sudah mencapai ambang Admin. Dengan ambang 50, diskon mulai berlaku pada transaksi berikutnya setelah 50 transaksi sebelumnya.
+- Transaksi tersimpan dengan status belum lunas tetap dihitung sebagai transaksi; transaksi batal tidak dihitung.
+- Penghitungan dilakukan pada database cabang tempat transaksi dibuat.
+
+PENTING
+- Lakukan uji coba dengan akun Admin dan Kasir sebelum dipakai untuk transaksi nyata.
+- Uji transaksi umum, member belum memenuhi syarat, member memenuhi syarat, diskon pembelian banyak, pembayaran sebagian, dan pembayaran lunas.
+- Paket ini belum diuji langsung terhadap database produksi Anda. Simpan cadangan sebelum deployment.

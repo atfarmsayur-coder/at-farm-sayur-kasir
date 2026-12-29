@@ -5,7 +5,7 @@
  */
 
 const APP = {
-  VERSION: 'V66-OFFLINE-FIRST-AUTO-SYNC',
+  VERSION: 'V93-DISKON-ADMIN-MEMBER-BULK',
   DB_PROP: 'DB_SPREADSHEET_ID',
   SESSION_HOURS: 12,
   SHEETS: {
@@ -950,11 +950,13 @@ const UI_API_METHODS_ = {
   uiCashierLogin: uiCashierLogin,
   uiCashierCatalog: uiCashierCatalog,
   uiCashierBranches: uiCashierBranches,
+  uiGetDiscountConfig: uiGetDiscountConfig,
+  uiSaveDiscountConfig: uiSaveDiscountConfig,
+  uiCashierDiscountQuote: uiCashierDiscountQuote,
   uiCreateSale: uiCreateSale,
   uiAddPayment: uiAddPayment,
   uiListReceivables: uiListReceivables,
   uiCashierPurchaseHistory: uiCashierPurchaseHistory,
-  uiCashierTransactionDetail: uiCashierTransactionDetail,
   uiCashierUpdateProfile: uiCashierUpdateProfile,
   uiV18ListBranches: uiV18ListBranches,
   uiV18SaveBranch: uiV18SaveBranch,
@@ -967,6 +969,51 @@ const UI_API_METHODS_ = {
   uiBranchListStaff: uiBranchListStaff,
   uiBranchSaveStaff: uiBranchSaveStaff
 };
+
+// ===== DISKON TRANSAKSI: kebijakan ditetapkan Admin dan divalidasi server =====
+function discountDefaults_(){return {memberEnabled:false,memberThreshold:50,memberType:'PERCENT',memberValue:0,bulkEnabled:false,bulkMinSubtotal:0,bulkType:'PERCENT',bulkValue:0};}
+function discountSettingKey_(){return 'DISCOUNT_POLICY_V1';}
+function discountSettingsSheet_(){let sh=null;try{sh=getSheet_('PENGATURAN')}catch(e){const id=PropertiesService.getScriptProperties().getProperty(APP.DB_PROP);let target=id;if(V62_CONTEXT_BRANCH_ID_&&V62_OPERATIONAL_SHEETS_.indexOf('PENGATURAN')>=0)target=v62OperationalSpreadsheetId_(V62_CONTEXT_BRANCH_ID_);const ss=SpreadsheetApp.openById(target);sh=ss.insertSheet('PENGATURAN');sh.getRange(1,1,1,3).setValues([['settingKey','settingValue','updatedAt']]);sh.setFrozenRows(1);}return sh;}
+function readDiscountPolicy_(){
+  const defaults=discountDefaults_();
+  try{discountSettingsSheet_();const rows=rowsAsObjects_('PENGATURAN');const row=rows.find(x=>String(x.settingKey)===discountSettingKey_());if(!row||!row.settingValue)return defaults;return Object.assign(defaults,JSON.parse(String(row.settingValue)));}catch(e){return defaults;}
+}
+function ensureTxDiscountColumns_(){
+ const sh=getSheet_('TRANSAKSI');let h=sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(String);
+ ['customerId','grossSalesTotal','discountAmount','discountType','discountValue','memberTransactionCountAtSale'].forEach(k=>{if(h.indexOf(k)<0){sh.getRange(1,sh.getLastColumn()+1).setValue(k);h.push(k);}});
+ return h;
+}
+function memberCompletedCount_(memberId){
+ if(!memberId)return 0;ensureTxDiscountColumns_();
+ return rowsAsObjects_('TRANSAKSI').filter(t=>String(t.customerId||'')===String(memberId)&&String(t.receiptNumber||'')&& !/BATAL|CANCEL/i.test(String(t.status||''))).length;
+}
+function calculateDiscount_(policy,subtotal,memberId){
+ const p=Object.assign(discountDefaults_(),policy||{});const count=memberId?memberCompletedCount_(memberId):0;
+ let candidates=[];
+ if(p.memberEnabled&&memberId&&count>=Math.max(1,Number(p.memberThreshold)||50))candidates.push({kind:'MEMBER',type:p.memberType,value:Number(p.memberValue)||0});
+ if(p.bulkEnabled&&subtotal>=Math.max(0,Number(p.bulkMinSubtotal)||0))candidates.push({kind:'PEMBELIAN_BANYAK',type:p.bulkType,value:Number(p.bulkValue)||0});
+ const valid=candidates.map(c=>{let amount=c.type==='AMOUNT'?Math.round(c.value):Math.round(subtotal*c.value/100);return Object.assign(c,{amount:Math.max(0,Math.min(subtotal,amount))});}).sort((a,b)=>b.amount-a.amount);
+ const chosen=valid[0]||{kind:'NONE',type:'AMOUNT',value:0,amount:0};
+ return {subtotal,discountAmount:chosen.amount,discountKind:chosen.kind,discountType:chosen.type,discountValue:chosen.value,memberTransactionCount:count,memberEligible:!!(p.memberEnabled&&memberId&&count>=Math.max(1,Number(p.memberThreshold)||50)),bulkEligible:!!(p.bulkEnabled&&subtotal>=Math.max(0,Number(p.bulkMinSubtotal)||0)),policy:p};
+}
+function uiGetDiscountConfig(token,branchId){
+ const u=requireSession_(token);if(!['ADMIN_PUSAT','ADMIN_CABANG','KETUA','MANAGER','KASIR'].includes(String(u.role)))throw new Error('ROLE_FORBIDDEN');
+ const bid=resolveUserBranch_(u,branchId||'');return v62WithBranch_(bid,()=>({branchId:bid,policy:readDiscountPolicy_()}));
+}
+function uiSaveDiscountConfig(token,payload){
+ const u=requireAdminPanelSession_(token);const p=payload||{};const bid=resolveUserBranch_(u,p.branchId||'');
+ if(!['ADMIN_PUSAT','ADMIN_CABANG','KETUA','MANAGER'].includes(String(u.role)))throw new Error('ROLE_FORBIDDEN');
+ const policy=Object.assign(discountDefaults_(),p.policy||{});
+ ['memberValue','bulkValue','bulkMinSubtotal','memberThreshold'].forEach(k=>{policy[k]=Number(policy[k]);if(!isFinite(policy[k])||policy[k]<0)throw new Error('NILAI_DISKON_TIDAK_VALID');});
+ if(!Number.isInteger(policy.memberThreshold)||policy.memberThreshold<1)throw new Error('SYARAT_TRANSAKSI_MEMBER_MINIMAL_1');
+ ['memberType','bulkType'].forEach(k=>{policy[k]=String(policy[k]).toUpperCase();if(!['PERCENT','AMOUNT'].includes(policy[k]))throw new Error('JENIS_DISKON_TIDAK_VALID');});
+ if(policy.memberType==='PERCENT'&&policy.memberValue>100||policy.bulkType==='PERCENT'&&policy.bulkValue>100)throw new Error('PERSENTASE_MAKSIMAL_100');
+ return v62WithBranch_(bid,()=>{const sh=discountSettingsSheet_();const rows=rowsAsObjects_('PENGATURAN');const ix=rows.findIndex(x=>String(x.settingKey)===discountSettingKey_());const values=[discountSettingKey_(),JSON.stringify(policy),now_()];if(ix>=0)sh.getRange(ix+2,1,1,3).setValues([values]);else sh.appendRow(values);return {ok:true,branchId:bid,policy};});
+}
+function uiCashierDiscountQuote(token,payload){
+ const u=requireSession_(token),p=payload||{},bid=resolveUserBranch_(u,p.branchId||'');
+ return v62WithBranch_(bid,()=>calculateDiscount_(readDiscountPolicy_(),Math.max(0,Number(p.subtotal)||0),String(p.customerId||'')));
+}
 
 /** CASHIER API — multi-cart drafts stay on each device; official sales are stored here. */
 function createSale_(user, body) {
@@ -1000,6 +1047,14 @@ function createSale_(user, body) {
       total += line;
       details.push({p:p, qty:qty, line:line, purchasePrice:purchasePrice, lineCost:lineCost});
     });
+    ensureTxDiscountColumns_();
+    const customerId=String(body.customerId||'');
+    const discountQuote=calculateDiscount_(readDiscountPolicy_(),total,customerId);
+    const grossSubtotal=total;
+    const discountAmount=discountQuote.discountAmount;
+    total=Math.max(0,grossSubtotal-discountAmount);
+    // Alokasikan diskon secara proporsional ke detail agar laba transaksi konsisten.
+    if(discountAmount>0&&grossSubtotal>0){let allocated=0;details.forEach((d,i)=>{const share=i===details.length-1?discountAmount-allocated:Math.round(discountAmount*d.line/grossSubtotal);allocated+=share;d.line=Math.max(0,d.line-share);});}
     // Penjualan wajib memiliki stok tercatat dan stok harus mencukupi; stok kosong tidak boleh terjual.
     const stockRows = rowsAsObjects_('STOK_CABANG');
     const stockPlan = details.map(d => {
@@ -1021,6 +1076,10 @@ function createSale_(user, body) {
     const totalCost=details.reduce((s,d)=>s+d.lineCost,0);
     txSheet.appendRow([transactionId,branchId,receipt,String(body.customerLabel || 'Pelanggan'),status,paid>=total?'LUNAS':'BELUM LUNAS',total,paid,totalCost,total-totalCost,true,user.userId,stamp,stamp,'',syncId]);
     ensureCashChangeColumns_();
+    const txCols=ensureTxDiscountColumns_();
+    const txRow=txSheet.getLastRow();
+    const setTx=(key,value)=>{const ci=txCols.indexOf(key);if(ci>=0)txSheet.getRange(txRow,ci+1).setValue(value);};
+    setTx('customerId',customerId);setTx('grossSalesTotal',grossSubtotal);setTx('discountAmount',discountAmount);setTx('discountType',discountQuote.discountKind);setTx('discountValue',discountQuote.discountValue);setTx('memberTransactionCountAtSale',discountQuote.memberTransactionCount);
     const txHead=txSheet.getRange(1,1,1,txSheet.getLastColumn()).getValues()[0].map(String);
     txSheet.getRange(txSheet.getLastRow(),txHead.indexOf('cashReceived')+1).setValue(tendered);
     txSheet.getRange(txSheet.getLastRow(),txHead.indexOf('changeGiven')+1).setValue(change);
@@ -1054,7 +1113,7 @@ function createSale_(user, body) {
       'PAY-' + Utilities.getUuid(),transactionId,branchId,paid,String(body.paymentMethod || 'TUNAI'),
       paid>=total?'PELUNASAN':'DP',user.userId,stamp,String(body.paymentNote || '')
     ]);
-    return {transactionId:transactionId,receiptNumber:receipt,salesTotal:total,paidTotal:paid,remaining:total-paid,cashReceived:tendered,changeGiven:change,paymentStatus:paid>=total?'LUNAS':'BELUM LUNAS'};
+    return {transactionId:transactionId,receiptNumber:receipt,grossSalesTotal:grossSubtotal,discountAmount:discountAmount,discountKind:discountQuote.discountKind,salesTotal:total,paidTotal:paid,remaining:total-paid,cashReceived:tendered,changeGiven:change,paymentStatus:paid>=total?'LUNAS':'BELUM LUNAS'};
   } finally { lock.releaseLock(); }
 }
 function addPayment_(user, body) {
@@ -1112,25 +1171,6 @@ function uiCashierPurchaseHistory(token,branchId){
   return v62WithBranch_(bid,()=>rowsAsObjects_('TRANSAKSI').filter(t=>String(t.branchId)===bid && String(t.createdBy)===String(user.userId) && String(t.status)!=='DIBATALKAN')
     .sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,300).map(t=>({transactionId:String(t.transactionId),receiptNumber:String(t.receiptNumber),customerLabel:String(t.customerLabel||'Pelanggan umum'),createdAt:String(t.createdAt),salesTotal:Number(t.salesTotal||0),paidTotal:Number(t.paidTotal||0),remaining:Math.max(0,Number(t.salesTotal||0)-Number(t.paidTotal||0)),paymentStatus:String(t.paymentStatus||'')})));
 }
-function uiCashierTransactionDetail(token, branchId, transactionId){
-  const user=requireSession_(token);
-  if(String(user.role||'').toUpperCase()!=='KASIR') throw new Error('ROLE_FORBIDDEN');
-  const allowed=String(user.branchIds||'').split(',').map(x=>x.trim()).filter(Boolean);
-  const bid=String(branchId||''), txId=String(transactionId||'');
-  if(!bid || !allowed.includes(bid)) throw new Error('BRANCH_ACCESS_DENIED');
-  if(!txId) throw new Error('TRANSACTION_ID_REQUIRED');
-  return v62WithBranch_(bid,()=>{
-    const tx=rowsAsObjects_('TRANSAKSI').find(t=>String(t.transactionId)===txId && String(t.branchId)===bid && String(t.createdBy)===String(user.userId));
-    if(!tx) throw new Error('TRANSACTION_NOT_FOUND_OR_NOT_OWNED');
-    const details=rowsAsObjects_('DETAIL_TRANSAKSI').filter(d=>String(d.transactionId)===txId).map(d=>({
-      productId:String(d.productId||''),productName:String(d.productNameSnapshot||''),quantity:Number(d.quantity||0),unit:String(d.unit||''),
-      sellingPrice:Number(d.sellingPriceSnapshot||0),lineTotal:Number(d.lineSalesTotal||0)
-    }));
-    const payments=rowsAsObjects_('PEMBAYARAN').filter(x=>String(x.transactionId)===txId).map(x=>({amount:Number(x.amount||0),method:String(x.method||''),createdAt:String(x.createdAt||''),note:String(x.note||'')}));
-    return {transaction:{transactionId:txId,branchId:bid,receiptNumber:String(tx.receiptNumber||''),customerLabel:String(tx.customerLabel||''),status:String(tx.status||''),paymentStatus:String(tx.paymentStatus||''),salesTotal:Number(tx.salesTotal||0),paidTotal:Number(tx.paidTotal||0),remaining:Math.max(0,Number(tx.salesTotal||0)-Number(tx.paidTotal||0)),createdAt:String(tx.createdAt||''),createdBy:String(tx.createdBy||'')},details,payments};
-  });
-}
-
 function uiCashierUpdateProfile(token,payload){
   const user=requireSession_(token); if(String(user.role||'').toUpperCase()!=='KASIR') throw new Error('ROLE_FORBIDDEN');
   const name=String((payload||{}).displayName||'').trim(); if(!name||name.length>80) throw new Error('NAMA_TAMPILAN_TIDAK_VALID');

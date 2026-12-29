@@ -148,10 +148,10 @@
 <div class="card"><div class="row"><input id="search" placeholder="Cari sayur, buah, bumbu..." oninput="renderProducts()"><button onclick="newCart()">+ PELANGGAN</button></div><div class="tabs" id="cartTabs"></div><div id="cartTabSummaries" class="cart-tab-summaries" aria-live="polite"></div></div>
 <div class="card"><div class="catalog-head"><h3>Katalog Produk</h3><button id="refreshCatalogBtn" class="secondary catalog-refresh" onclick="refreshCatalog()">↻ UPDATE DATA</button></div><div id="catalogUpdateStatus" class="muted catalog-update-status" aria-live="polite"></div><div id="products" class="grid"></div></div></section>
 <section id="cartSection"><div class="card" id="cartMainCard"><h3 id="cartTitle">Keranjang pelanggan</h3><div id="cartLines"></div><div class="row" style="margin-top:10px"><button class="secondary" onclick="saveDraft()">SIMPAN KERANJANG</button><button class="secondary" onclick="clearCart()">KOSONGKAN</button></div><p class="muted">Total tagihan</p><div id="total" class="total">Rp0</div>
-<div class="card" style="margin:10px 0;background:#f6fbf7"><b>Identitas pembeli (opsional)</b><div class="row" style="margin:8px 0"><button class="secondary" id="generalBtn" onclick="setGeneral()">PELANGGAN UMUM</button><button class="secondary" id="memberBtn" onclick="showMemberTools()">PILIH / DAFTAR MEMBER</button></div><div id="memberTools" class="hidden"><label>Cari member menggunakan nomor HP</label><div class="row"><input id="memberQuery" type="tel" inputmode="tel" autocomplete="tel" placeholder="Masukkan nomor HP member"><button onclick="searchMembers()">CARI</button></div><small class="muted">Gunakan nomor HP yang didaftarkan. Pencarian nama tidak digunakan.</small><div id="memberResults" class="muted"></div><hr><b>Daftarkan member baru</b><input id="newMemberName" placeholder="Nama lengkap"><br><br><input id="newMemberPhone" placeholder="Nomor HP"><br><br><input id="newMemberAddress" placeholder="Alamat (opsional)"><br><br><button class="secondary" onclick="registerMember()">SIMPAN MEMBER</button><div id="memberMsg" class="muted"></div></div><p id="buyerStatus" class="muted">Mode pelanggan umum. Tidak perlu mengisi identitas.</p></div><label>Nama / label nota (opsional)</label><input id="customer" placeholder="Pelanggan umum"><div class="row payment-entry"><div class="payment-amount"><label for="paid">Uang diterima (Rp)</label><input id="paid" type="number" min="0" step="1" inputmode="numeric" value="" placeholder="Masukkan nominal" oninput="updatePaymentPreview()"></div><div><label for="method">Metode</label><select id="method" onchange="updatePaymentPreview()"><option>TUNAI</option><option>TRANSFER</option><option>QRIS</option></select></div></div><div id="paymentPreview" class="card" style="background:#f4faf5;margin-top:9px"></div>
+<div class="card" style="margin:10px 0;background:#f6fbf7"><b>Identitas pembeli (opsional)</b><div class="row" style="margin:8px 0"><button class="secondary" id="generalBtn" onclick="setGeneral()">PELANGGAN UMUM</button><button class="secondary" id="memberBtn" onclick="showMemberTools()">PILIH / DAFTAR MEMBER</button></div><div id="memberTools" class="hidden"><label>Cari member menggunakan nomor HP</label><div class="row"><input id="memberQuery" type="tel" inputmode="tel" autocomplete="tel" placeholder="Masukkan nomor HP member"><button onclick="searchMembers()">CARI</button></div><small class="muted">Gunakan nomor HP yang didaftarkan. Pencarian nama tidak digunakan.</small><div id="memberResults" class="muted"></div><hr><b>Daftarkan member baru</b><input id="newMemberName" placeholder="Nama lengkap"><br><br><input id="newMemberPhone" placeholder="Nomor HP"><br><br><input id="newMemberAddress" placeholder="Alamat (opsional)"><br><br><button class="secondary" onclick="registerMember()">SIMPAN MEMBER</button><div id="memberMsg" class="muted"></div></div><p id="buyerStatus" class="muted">Mode pelanggan umum. Tidak perlu mengisi identitas.</p></div><div id="cashierDiscountPanel" class="card" style="margin:10px 0;background:#f6fbf7"><b>Diskon transaksi</b><div id="cashierDiscountInfo" class="muted" style="margin-top:6px">Memeriksa kelayakan diskon...</div><div class="row" style="margin-top:8px"><span>Potongan</span><b id="cashierDiscountAmount">Rp0</b></div></div><label>Nama / label nota (opsional)</label><input id="customer" placeholder="Pelanggan umum"><div class="row payment-entry"><div class="payment-amount"><label for="paid">Uang diterima (Rp)</label><input id="paid" type="number" min="0" step="1" inputmode="numeric" value="" placeholder="Masukkan nominal" oninput="updatePaymentPreview()"></div><div><label for="method">Metode</label><select id="method" onchange="updatePaymentPreview()"><option>TUNAI</option><option>TRANSFER</option><option>QRIS</option></select></div></div><div id="paymentPreview" class="card" style="background:#f4faf5;margin-top:9px"></div>
 <button style="width:100%;margin-top:12px" onclick="openCheckoutModal()">LANJUT KE PENOTALAN</button><p class="muted">Uang tunai boleh lebih dari total; sistem menghitung kembalian otomatis. Pembayaran kurang tetap tercatat BELUM LUNAS. Keranjang yang belum diselesaikan tetap tersimpan di perangkat.</p></div>
 <div class="card" id="receivableCard"><h3>Piutang / Belum Lunas</h3><p class="muted">Pilih BAYAR / CICIL untuk mencatat pembayaran sebagian atau melunasi sisa tagihan.</p><div id="receivables"></div></div>
-</section><section id="historySection" class="mobile-hidden"><div class="card"><h3>Riwayat Pembelian</h3><p class="muted">Kelola transaksi yang dibuat oleh akun kasir ini. Transaksi kasir lain tidak dapat diakses.</p><button class="secondary" onclick="loadPurchaseHistory()">MUAT ULANG RIWAYAT</button><div id="purchaseHistory" style="margin-top:12px"></div></div></section><section id="accountSection" class="mobile-hidden"><div class="card"><h3>Profil Akun</h3><div class="account-identity"><div class="account-main"><div id="profileAvatarFallback" class="account-avatar">👤</div><img id="profilePhoto" class="account-avatar" alt="Foto profil" src="" style="object-fit:cover;display:none"><div><div class="account-name" id="accountDisplayName">Pengguna</div><div class="account-meta" id="accountUsername"></div></div></div><div class="account-side"><span class="role-pill" id="accountRole">KASIR</span><div class="branch-pill" id="accountBranch">Cabang: memuat...</div></div></div><label>Nama tampilan</label><input id="profileNameInput" maxlength="80" placeholder="Nama akun"><button style="margin-top:8px" onclick="saveCashierProfileName()">SIMPAN NAMA</button><label style="display:block;margin-top:16px">Foto profil</label><input id="profilePhotoInput" type="file" accept="image/*" onchange="saveCashierProfilePhoto(event)"><p class="muted">Nama tampilan dan foto profil tidak mengubah username atau password. Username dan password hanya dapat diubah Admin Pusat atau Admin Cabang.</p></div><div class="card"><h3>Informasi Cabang & Sinkronisasi</h3><b id="branchName">Memeriksa cabang...</b><div id="branchPickerWrap" style="display:none;margin-top:10px"><label for="branchPicker" class="muted">Pilih cabang yang diizinkan</label><select id="branchPicker" onchange="changeCashierBranch(this.value)" style="width:100%;max-width:100%"></select></div><div id="syncInfo" class="muted" style="margin:8px 0">Menyiapkan katalog...</div><button class="secondary" style="width:100%" onclick="syncQueue()">SINKRONKAN TRANSAKSI</button></div><div class="card"><h3>Piutang Cabang</h3><p class="muted">Kasir dapat menerima cicilan atau pelunasan piutang cabang ini.</p><div id="profileReceivables"></div></div><button class="danger" style="width:100%" onclick="logout()">KELUAR DARI AKUN</button></section></div><nav class="mobile-nav"><button class="active" onclick="setMobileView('catalog')"><span>▦</span>Produk</button><button onclick="setMobileView('cart')"><span>🛒</span>Keranjang <small id="navCartCount">0</small></button><button onclick="setMobileView('history')"><span>▤</span>Riwayat<br>Pembelian</button><button onclick="setMobileView('account')"><span>👤</span>Akun</button></nav></main></div>
+</section><section id="historySection" class="mobile-hidden"><div class="card"><h3>Riwayat Pembelian</h3><p class="muted">Riwayat transaksi yang dibuat oleh akun kasir ini. Hanya untuk pemantauan.</p><button class="secondary" onclick="loadPurchaseHistory()">MUAT ULANG RIWAYAT</button><div id="purchaseHistory" style="margin-top:12px"></div></div></section><section id="accountSection" class="mobile-hidden"><div class="card"><h3>Profil Akun</h3><div class="account-identity"><div class="account-main"><div id="profileAvatarFallback" class="account-avatar">👤</div><img id="profilePhoto" class="account-avatar" alt="Foto profil" src="" style="object-fit:cover;display:none"><div><div class="account-name" id="accountDisplayName">Pengguna</div><div class="account-meta" id="accountUsername"></div></div></div><div class="account-side"><span class="role-pill" id="accountRole">KASIR</span><div class="branch-pill" id="accountBranch">Cabang: memuat...</div></div></div><label>Nama tampilan</label><input id="profileNameInput" maxlength="80" placeholder="Nama akun"><button style="margin-top:8px" onclick="saveCashierProfileName()">SIMPAN NAMA</button><label style="display:block;margin-top:16px">Foto profil</label><input id="profilePhotoInput" type="file" accept="image/*" onchange="saveCashierProfilePhoto(event)"><p class="muted">Nama tampilan dan foto profil tidak mengubah username atau password. Username dan password hanya dapat diubah Admin Pusat atau Admin Cabang.</p></div><div class="card"><h3>Informasi Cabang & Sinkronisasi</h3><b id="branchName">Memeriksa cabang...</b><div id="branchPickerWrap" style="display:none;margin-top:10px"><label for="branchPicker" class="muted">Pilih cabang yang diizinkan</label><select id="branchPicker" onchange="changeCashierBranch(this.value)" style="width:100%;max-width:100%"></select></div><div id="syncInfo" class="muted" style="margin:8px 0">Menyiapkan katalog...</div><button class="secondary" style="width:100%" onclick="syncQueue()">SINKRONKAN TRANSAKSI</button></div><div class="card"><h3>Piutang Cabang</h3><p class="muted">Kasir dapat menerima cicilan atau pelunasan piutang cabang ini.</p><div id="profileReceivables"></div></div><button class="danger" style="width:100%" onclick="logout()">KELUAR DARI AKUN</button></section></div><nav class="mobile-nav"><button class="active" onclick="setMobileView('catalog')"><span>▦</span>Produk</button><button onclick="setMobileView('cart')"><span>🛒</span>Keranjang <small id="navCartCount">0</small></button><button onclick="setMobileView('history')"><span>▤</span>Riwayat<br>Pembelian</button><button onclick="setMobileView('account')"><span>👤</span>Akun</button></nav></main></div>
 
 <div id="productQtyModal" class="qty-modal hidden" role="dialog" aria-modal="true" aria-labelledby="qtyModalTitle">
  <div class="qty-modal-backdrop" onclick="closeProductModal()"></div>
@@ -176,7 +176,8 @@
    <label>Uang diterima / dibayar (Rp)<input id="checkoutPaid" type="number" min="0" step="1" inputmode="numeric" enterkeyhint="done" oninput="updateCheckoutPreview()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" placeholder="Masukkan nominal"></label>
   </div>
   <div class="checkout-summary">
-   <div><span>Total</span><b id="checkoutSumTotal">Rp0</b></div>
+   <div><span>Total setelah diskon</span><b id="checkoutSumTotal">Rp0</b></div>
+   <div><span>Diskon</span><b id="checkoutSumDiscount">Rp0</b></div>
    <div><span>Uang diterima</span><b id="checkoutSumPaid">Rp0</b></div>
    <div class="checkout-change"><span>KEMBALI</span><strong id="checkoutChange">Rp0</strong></div>
    <div><span>Sisa tagihan</span><b id="checkoutRemaining">Rp0</b></div>
@@ -206,7 +207,7 @@
  </div>
 </div>
 <script>
-const API=location.href.split('?')[0],KEY='atfarm_cashier_state_v1';let token='',user=null,products=[],carts=[],active=0,branchId='',selectedMember=null,memberSearchCache=[],checkoutCartId=null,checkoutTotalSnapshot=0;
+const API=location.href.split('?')[0],KEY='atfarm_cashier_state_v1';let token='',user=null,products=[],carts=[],active=0,branchId='',selectedMember=null,memberSearchCache=[],checkoutCartId=null,checkoutTotalSnapshot=0,checkoutGrossSnapshot=0,discountQuote={discountAmount:0,discountKind:'NONE',memberTransactionCount:0},discountQuoteKey='';
 const money=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 const salesInFlight=new Set();
 function call(fn,...args){return window.atFarmCall(fn,...args)}
@@ -238,28 +239,15 @@ function boot(){
 }
 async function logout(){
   const oldToken=token;
-  // Putuskan sesi kasir dan tetap berada di halaman login khusus kasir/karyawan.
   token='';
-  user=null;
   sessionStorage.removeItem('kasirToken');
   sessionStorage.removeItem('atfarm_token');
   try{if(oldToken)await call('uiLogout',oldToken)}catch(e){console.warn('Pencabutan sesi:',e.message)}
-  // Bersihkan keranjang lokal agar tidak terbuka oleh akun kasir berikutnya.
-  try{localStorage.removeItem(KEY)}catch(e){}
-  carts=[]; active=0; branchId=''; selectedMember=null; memberSearchCache=[];
-  const app=document.getElementById('app');
-  const loginBox=document.getElementById('login');
-  if(app)app.classList.add('hidden');
-  if(loginBox)loginBox.classList.remove('hidden');
-  const whoEl=document.getElementById('who');
-  if(whoEl)whoEl.textContent='';
-  const passwordEl=document.getElementById('password');
-  if(passwordEl)passwordEl.value='';
-  const usernameEl=document.getElementById('username');
-  if(usernameEl)usernameEl.value='';
-  const msg=document.getElementById('loginMsg');
-  if(msg)msg.textContent='Anda telah keluar. Silakan login kembali sebagai kasir/karyawan.';
-  window.scrollTo(0,0);
+  try{redirectToOperational()}catch(e){
+    console.error('Gagal kembali ke Panel Operasional:',e);
+    document.body.innerHTML='<main style="font-family:Arial;padding:24px;text-align:center"><h2>Keluar berhasil</h2><p>Panel Operasional belum dapat dibuka.</p><button onclick="location.reload()">COBA LAGI</button></main>';
+  }
+
 }
 async function loadCatalog(){
  const sync=document.getElementById('syncInfo'), branchNameEl=document.getElementById('branchName'), pickerWrap=document.getElementById('branchPickerWrap'), picker=document.getElementById('branchPicker');
@@ -288,6 +276,7 @@ async function loadCatalog(){
   products=Array.isArray(catalog)?catalog:[];
   sync.textContent='Katalog diperbarui '+new Date().toLocaleString('id-ID');
   renderProducts();
+  await refreshDiscountQuote();renderCarts();
  }catch(e){
   sync.innerHTML='Katalog gagal dimuat: '+esc(e.message)+' <button class="secondary" onclick="loadCatalog()">COBA LAGI</button>';
   document.getElementById('products').innerHTML='<p class="muted">Produk belum dapat dimuat. Data stok tidak dihapus. Periksa akses cabang atau hubungi Admin Pusat.</p>';
@@ -406,7 +395,7 @@ function newCart(){selectedMember=null;carts.push(blankCart());active=carts.leng
 function switchCart(i){if(i===active)return;active=i;selectedMember=null;resetPaymentInputs();persist();renderCarts();setGeneral()}
 function goToPaymentForCart(i){const target=carts[i];if(!target||!Array.isArray(target.items)||target.items.length===0)return;if(i!==active){active=i;selectedMember=null;resetPaymentInputs();persist();renderCarts();setGeneral()}setMobileView('cart');const paid=document.getElementById('paid');const section=document.getElementById('cartSection');if(section)section.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>{if(paid){paid.value='';updatePaymentPreview();paid.focus({preventScroll:true})}},350)}
 function addItem(id,qty=1){let p=products.find(x=>String(x.productId)===String(id));if(!p)return;let c=current(),it=c.items.find(x=>String(x.productId)===String(id));if(it)it.quantity=Number(it.quantity)+Number(qty);else c.items.push({productId:id,productName:p.productName,unit:p.priceUnit,price:p.sellingPrice,quantity:Number(qty)});persist();renderCarts()}
-function renderCarts(){document.getElementById('buyerStatus').textContent='Mode pelanggan umum. Tidak perlu mengisi identitas.';document.getElementById('memberTools').classList.add('hidden');document.getElementById('cartTabs').innerHTML=carts.map((c,i)=>`<div class="cart-tab-wrap"><button class="tab ${i===active?'active':''}" onclick="switchCart(${i})">${esc(c.label)} (${c.items.length})</button><button class="tab-close" title="Hapus ${esc(c.label)}" aria-label="Hapus ${esc(c.label)}" onclick="deleteCart(${i})">×</button><button class="tab-pay" type="button" ${c.items.length ? "" : "disabled"} title="${c.items.length ? `Ke pembayaran ${esc(c.label)}` : `Belum ada barang di ${esc(c.label)}`}" aria-label="${c.items.length ? `Ke kolom uang diterima untuk ${esc(c.label)}` : `Tidak aktif karena keranjang ${esc(c.label)} kosong`}" onclick="goToPaymentForCart(${i})">✓</button></div>`).join('');let c=current();let summaries=document.getElementById('cartTabSummaries');if(!summaries){summaries=document.createElement('div');summaries.id='cartTabSummaries';summaries.className='cart-tab-summaries';summaries.setAttribute('aria-live','polite');document.getElementById('cartTabs').insertAdjacentElement('afterend',summaries);}const itemNames=(c.items||[]).map(it=>{const nm=it.productName||it.name||it.product_name||'Produk';const unit=it.unit||it.priceUnit||'';const qty=Number(it.quantity??it.qty)||0;return `${esc(nm)} × ${qty}${unit?' '+esc(unit):''}`;}).join(' · ');summaries.innerHTML=`<div class="cart-tab-summary ${c.items&&c.items.length?'':'empty'}"><b>${esc(c.label||'Pelanggan')}:</b><span>${itemNames||'Belum ada menu dipesan'}</span></div>`;document.getElementById('cartTitle').textContent=c.label;document.getElementById('customer').value=selectedMember?selectedMember.memberName:'Pelanggan umum';document.getElementById('cartLines').innerHTML=c.items.map((it,i)=>`<div class="cartline"><span><b>${esc(it.productName)}</b><small class="muted"><br>${money(it.price)} / ${esc(it.unit)}</small></span><input type="number" min=".001" step=".001" value="${it.quantity}" onchange="setQty(${i},this.value)"><button class="danger" onclick="removeItem(${i})">HAPUS</button></div>`).join('')||'<p class="muted">Keranjang kosong.</p>';document.getElementById('total').textContent=money(c.items.reduce((s,x)=>s+x.quantity*x.price,0));let count=carts.reduce((n,x)=>n+x.items.length,0);let badge=document.getElementById('navCartCount');if(badge)badge.textContent=count;updatePaymentPreview();renderPendingSalesNotice()}
+function renderCarts(){document.getElementById('buyerStatus').textContent='Mode pelanggan umum. Tidak perlu mengisi identitas.';document.getElementById('memberTools').classList.add('hidden');document.getElementById('cartTabs').innerHTML=carts.map((c,i)=>`<div class="cart-tab-wrap"><button class="tab ${i===active?'active':''}" onclick="switchCart(${i})">${esc(c.label)} (${c.items.length})</button><button class="tab-close" title="Hapus ${esc(c.label)}" aria-label="Hapus ${esc(c.label)}" onclick="deleteCart(${i})">×</button><button class="tab-pay" type="button" ${c.items.length ? "" : "disabled"} title="${c.items.length ? `Ke pembayaran ${esc(c.label)}` : `Belum ada barang di ${esc(c.label)}`}" aria-label="${c.items.length ? `Ke kolom uang diterima untuk ${esc(c.label)}` : `Tidak aktif karena keranjang ${esc(c.label)} kosong`}" onclick="goToPaymentForCart(${i})">✓</button></div>`).join('');let c=current();let summaries=document.getElementById('cartTabSummaries');if(!summaries){summaries=document.createElement('div');summaries.id='cartTabSummaries';summaries.className='cart-tab-summaries';summaries.setAttribute('aria-live','polite');document.getElementById('cartTabs').insertAdjacentElement('afterend',summaries);}const itemNames=(c.items||[]).map(it=>{const nm=it.productName||it.name||it.product_name||'Produk';const unit=it.unit||it.priceUnit||'';const qty=Number(it.quantity??it.qty)||0;return `${esc(nm)} × ${qty}${unit?' '+esc(unit):''}`;}).join(' · ');summaries.innerHTML=`<div class="cart-tab-summary ${c.items&&c.items.length?'':'empty'}"><b>${esc(c.label||'Pelanggan')}:</b><span>${itemNames||'Belum ada menu dipesan'}</span></div>`;document.getElementById('cartTitle').textContent=c.label;document.getElementById('customer').value=selectedMember?selectedMember.memberName:'Pelanggan umum';document.getElementById('cartLines').innerHTML=c.items.map((it,i)=>`<div class="cartline"><span><b>${esc(it.productName)}</b><small class="muted"><br>${money(it.price)} / ${esc(it.unit)}</small></span><input type="number" min=".001" step=".001" value="${it.quantity}" onchange="setQty(${i},this.value)"><button class="danger" onclick="removeItem(${i})">HAPUS</button></div>`).join('')||'<p class="muted">Keranjang kosong.</p>';document.getElementById('total').textContent=money(Math.max(0,c.items.reduce((s,x)=>s+x.quantity*x.price,0)-Number(discountQuote.discountAmount||0)));refreshDiscountQuote().then(()=>{if(document.getElementById('total'))document.getElementById('total').textContent=money(Math.max(0,c.items.reduce((s,x)=>s+x.quantity*x.price,0)-Number(discountQuote.discountAmount||0)));updatePaymentPreview()});let count=carts.reduce((n,x)=>n+x.items.length,0);let badge=document.getElementById('navCartCount');if(badge)badge.textContent=count;updatePaymentPreview();renderPendingSalesNotice()}
 function deleteCart(i){
  const target=carts[i];if(!target)return;
  const msg=target.items.length
@@ -446,7 +435,7 @@ function chooseMemberByIndex(i){if(memberSearchCache[i])chooseMember(memberSearc
 function chooseMember(m){
  selectedMember=m;document.getElementById('customer').value=m.memberName;
  document.getElementById('buyerStatus').textContent='Member dipilih: '+m.memberName+' · '+displayMemberPhone(m.phone);
- document.getElementById('memberTools').classList.add('hidden');
+ document.getElementById('memberTools').classList.add('hidden');refreshDiscountQuote();
 }
 function normalizeMemberPhone(value){
  let d=String(value??'').replace(/[^0-9]/g,'');
@@ -508,8 +497,14 @@ window.addEventListener('popstate',e=>{
   window.__atFarmMobileView=view;
   applyMobileView(view);
 });
+async function refreshDiscountQuote(){
+ const subtotal=current().items.reduce((s,x)=>s+Number(x.quantity)*Number(x.price),0);const key=[branchId,selectedMember?selectedMember.memberId:'',subtotal].join('|');
+ if(!token||!branchId){discountQuote={discountAmount:0,discountKind:'NONE',memberTransactionCount:0};return discountQuote;}
+ try{const q=await call('uiCashierDiscountQuote',token,{branchId,customerId:selectedMember?selectedMember.memberId:'',subtotal});discountQuote=q||{discountAmount:0,discountKind:'NONE'};discountQuoteKey=key;}catch(e){discountQuote={discountAmount:0,discountKind:'NONE',error:e.message};}
+ const info=document.getElementById('cashierDiscountInfo'),amount=document.getElementById('cashierDiscountAmount');if(info){let labels=[];if(discountQuote.memberEligible)labels.push('Diskon member aktif');else if(selectedMember)labels.push('Transaksi member sebelumnya: '+Number(discountQuote.memberTransactionCount||0)+' dari syarat '+Number((discountQuote.policy||{}).memberThreshold||50));if(discountQuote.bulkEligible)labels.push('Syarat pembelian banyak terpenuhi');if(!labels.length)labels.push(selectedMember?'Belum memenuhi syarat diskon member':'Pilih member untuk memeriksa diskon member');info.textContent=labels.join(' · ')+(discountQuote.discountKind&&discountQuote.discountKind!=='NONE'?' · Diskon '+(discountQuote.discountKind==='MEMBER'?'Member':'Pembelian banyak'):'');}if(amount)amount.textContent=money(discountQuote.discountAmount||0);return discountQuote;
+}
 function updatePaymentPreview(){
- const total=current().items.reduce((s,x)=>s+x.quantity*x.price,0);
+ const subtotal=current().items.reduce((s,x)=>s+x.quantity*x.price,0);const total=Math.max(0,subtotal-Number(discountQuote.discountAmount||0));
  const received=Number(document.getElementById('paid').value||0);
  const method=document.getElementById('method').value;
  const change=method==='TUNAI'?Math.max(0,received-total):0;
@@ -519,11 +514,12 @@ function updatePaymentPreview(){
 }
 
 function cartTotal(){return current().items.reduce((s,x)=>s+Number(x.quantity)*Number(x.price),0)}
-function openCheckoutModal(){
+async function openCheckoutModal(){
  const c=current();if(!c.items.length)return alert('Keranjang masih kosong.');
  // Kunci identitas dan total keranjang yang sedang ditotal agar ringkasan tidak membaca tab lain.
  checkoutCartId=String(c.id);
- checkoutTotalSnapshot=c.items.reduce((sum,item)=>sum+(Number(item.quantity)||0)*(Number(item.price)||0),0);
+ checkoutGrossSnapshot=c.items.reduce((sum,item)=>sum+(Number(item.quantity)||0)*(Number(item.price)||0),0);
+ await refreshDiscountQuote();if(discountQuote.error){alert('Aturan diskon belum dapat diperiksa dari server. Transaksi belum dilanjutkan: '+discountQuote.error);return;}checkoutTotalSnapshot=Math.max(0,checkoutGrossSnapshot-Number(discountQuote.discountAmount||0));
  document.getElementById('checkoutTotal').textContent=money(checkoutTotalSnapshot);
  document.getElementById('checkoutMethod').value=document.getElementById('method').value||'TUNAI';
  // Bawa nominal yang sudah diketik pada halaman Keranjang ke modal Penotalan.
@@ -538,12 +534,12 @@ function openCheckoutModal(){
  updateCheckoutPreview();
  // Sengaja tidak memanggil focus() pada checkoutPaid agar keyboard tidak muncul otomatis.
 }
-function closeCheckoutModal(){document.getElementById('checkoutModal').classList.add('hidden');checkoutCartId=null;checkoutTotalSnapshot=0}
+function closeCheckoutModal(){document.getElementById('checkoutModal').classList.add('hidden');checkoutCartId=null;checkoutTotalSnapshot=0;checkoutGrossSnapshot=0}
 function updateCheckoutPreview(){
  const total=checkoutCartId?checkoutTotalSnapshot:cartTotal(),received=Math.max(0,Number(document.getElementById('checkoutPaid').value||0));
  const method=document.getElementById('checkoutMethod').value;
  const applied=Math.min(total,received),change=method==='TUNAI'?Math.max(0,received-total):0,remaining=Math.max(0,total-applied);
- document.getElementById('checkoutSumTotal').textContent=money(total);
+ document.getElementById('checkoutSumTotal').textContent=money(total);const ds=document.getElementById('checkoutSumDiscount');if(ds)ds.textContent=money(discountQuote.discountAmount||0);
  document.getElementById('checkoutSumPaid').textContent=money(received);
  document.getElementById('checkoutChange').textContent=money(change);
  document.getElementById('checkoutRemaining').textContent=money(remaining);
@@ -687,8 +683,8 @@ function commitSale(shouldPrint){
  if(!c.items.length)return alert('Keranjang masih kosong.');
  if(salesInFlight.has(String(c.id)))return;
  try{const remapped=reconcileCartProducts(c);if(remapped.length)alert('Produk pada keranjang disesuaikan dengan katalog terbaru:\n'+remapped.join('\n'));}catch(mapError){alert(mapError.message||String(mapError));return;}
- const total=c.items.reduce((sum,item)=>sum+(Number(item.quantity)||0)*(Number(item.price)||0),0);
- checkoutTotalSnapshot=total;
+ const grossTotal=c.items.reduce((sum,item)=>sum+(Number(item.quantity)||0)*(Number(item.price)||0),0);
+ if(discountQuote.error){alert('Diskon belum dapat diverifikasi dari server. Muat ulang keranjang lalu coba lagi.');return;}const total=Math.max(0,grossTotal-Number(discountQuote.discountAmount||0));checkoutGrossSnapshot=grossTotal;checkoutTotalSnapshot=total;
  const received=Math.max(0,Number(document.getElementById('checkoutPaid').value||0));
  const method=document.getElementById('checkoutMethod').value;
  if(method!=='TUNAI'&&received>total){alert('Pembayaran non-tunai tidak boleh melebihi total.');return;}
@@ -720,11 +716,10 @@ function commitSale(shouldPrint){
  if(!r||!r.receiptNumber||!r.transactionId){alert('Nota belum dapat dicetak karena transaksi belum dikonfirmasi tersimpan di server.');return;}
  let cfg={};try{cfg=JSON.parse(localStorage.getItem('atfarm_app_settings_v73_'+String(branchId||'GLOBAL'))||'{}')}catch(e){}
  const paper=cfg.paperWidth==='80'?'380px':cfg.paperWidth==='custom'?'340px':'260px';
- const store=cfg.storeName||'AT FARM SAYUR',title=cfg.receiptTitle||'NOTA PENJUALAN',footer=cfg.receiptFooter||'Terima kasih telah berbelanja';
- const logo=cfg.showLogo===false?'':`<img src="./logo-at-farm-asli.jpeg" alt="Logo AT FARM SAYUR" style="display:block;width:52px;height:52px;object-fit:contain;margin:0 auto 5px auto" onerror="this.style.display='none'">`;
+ const store=cfg.showLogo===false?'':(cfg.storeName||'AT FARM SAYUR'),title=cfg.receiptTitle||'NOTA PENJUALAN',footer=cfg.receiptFooter||'Terima kasih telah berbelanja';
  const lines=p.items.map(x=>{const prod=products.find(y=>String(y.productId)===String(x.productId)),price=prod?Number(prod.sellingPrice):0;return `<tr><td>${esc(prod?prod.productName:x.productId)}<br>${x.quantity} x ${money(price)}</td><td style="text-align:right;white-space:nowrap">${money(x.quantity*price)}</td></tr>`}).join('');
  const customer=cfg.showCustomer===false?'':`Pelanggan: ${esc(p.customerLabel)}<br>`,address=cfg.storeAddress?`<br>${esc(cfg.storeAddress)}`:'',phone=cfg.storePhone?`<br>${esc(cfg.storePhone)}`:'';
- const receipt=`<main id="atfarmReceiptPaper" style="width:${paper};max-width:100%;margin:0 auto;background:#fff;padding:10px;box-sizing:border-box;font:12px monospace;color:#111;overflow-wrap:anywhere"><center>${logo}<b style="font-size:16px">${esc(store)}</b>${address}${phone}<br><b>${esc(title)}</b></center><hr>Nota: ${esc(r.receiptNumber)}<br>${customer}Waktu: ${new Date().toLocaleString('id-ID')}<hr><table style="width:100%;border-collapse:collapse">${lines}</table><hr>Total: <b>${money(r.salesTotal)}</b><br>Dibayar: ${money(r.paidTotal)}<br>Sisa: ${money(r.remaining)}<br>Uang diterima: ${money(r.cashReceived||p.cashReceived||p.paidAmount)}<br>Kembalian: ${money(r.changeGiven||0)}<br>Status: ${esc(r.paymentStatus)}<hr><center>${esc(footer)}</center></main>`;
+ const receipt=`<main id="atfarmReceiptPaper" style="width:${paper};max-width:100%;margin:0 auto;background:#fff;padding:10px;box-sizing:border-box;font:12px monospace;color:#111;overflow-wrap:anywhere"><center><b style="font-size:16px">${esc(store)}</b>${address}${phone}<br><b>${esc(title)}</b></center><hr>Nota: ${esc(r.receiptNumber)}<br>${customer}Waktu: ${new Date().toLocaleString('id-ID')}<hr><table style="width:100%;border-collapse:collapse">${lines}</table><hr>Subtotal: ${money(r.grossSalesTotal||r.salesTotal)}<br>Diskon: ${money(r.discountAmount||0)}<br>Total: <b>${money(r.salesTotal)}</b><br>Dibayar: ${money(r.paidTotal)}<br>Sisa: ${money(r.remaining)}<br>Uang diterima: ${money(r.cashReceived||p.cashReceived||p.paidAmount)}<br>Kembalian: ${money(r.changeGiven||0)}<br>Status: ${esc(r.paymentStatus)}<hr><center>${esc(footer)}</center></main>`;
  const old=document.getElementById('atfarmPrintPreview');if(old)old.remove();
  const modal=document.createElement('div');modal.id='atfarmPrintPreview';
  modal.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#fff;display:flex;flex-direction:column;overflow:auto;padding:12px;box-sizing:border-box;';
@@ -803,42 +798,12 @@ function loadPurchaseHistory(){
   }));
   const body=rows.map(x=>{
    const outstanding=Number(x.remaining||0)>0 && String(x.paymentStatus||'').toUpperCase()!=='LUNAS';
-   const id=esc(x.transactionId);
-   const action=`<div style="display:flex;gap:5px;flex-wrap:wrap"><button type="button" class="history-pay-btn" onclick="showCashierTransactionDetail('${id}')">DETAIL</button>${outstanding?`<button type="button" class="history-pay-btn" onclick="openReceivablePay('${id}')">BAYAR / CICIL</button>`:''}</div>`;
+   const action=outstanding?`<button type="button" class="history-pay-btn" onclick="openReceivablePay('${esc(x.transactionId)}')">BAYAR / CICIL</button>`:'<span class="muted">—</span>';
    return `<tr><td>${esc(x.createdAt||'-')}</td><td><b>${esc(x.receiptNumber||'-')}</b></td><td>${esc(x.customerLabel||'Pelanggan umum')}</td><td class="num">${money(x.salesTotal)}</td><td class="num">${money(x.paidTotal)}</td><td class="num">${money(x.remaining)}</td><td class="status">${esc(x.paymentStatus||'-')}</td><td>${action}</td></tr>`;
   }).join('');
   el.innerHTML='<p class="history-hint">Geser tabel ke kiri atau kanan untuk melihat semua kolom.</p><div class="history-table-wrap"><table class="history-table"><thead><tr><th>Tanggal</th><th>No. Nota</th><th>Pelanggan</th><th class="num">Total</th><th class="num">Dibayar</th><th class="num">Sisa</th><th>Status</th><th>Aksi</th></tr></thead><tbody>'+body+'</tbody></table></div>';
  }).catch(e=>{el.innerHTML='<p class="muted">Gagal memuat riwayat: '+esc(e.message)+'</p>'});
 }
-async function showCashierTransactionDetail(transactionId){
- try{
-  const data=await call('uiCashierTransactionDetail',token,branchId,transactionId);
-  const t=data.transaction,items=data.details||[],payments=data.payments||[];
-  const lines=items.map(x=>`<tr><td>${esc(x.productName)}<br><small>${x.quantity} ${esc(x.unit)} × ${money(x.sellingPrice)}</small></td><td style="text-align:right">${money(x.lineTotal)}</td></tr>`).join('');
-  const pays=payments.map(x=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #eee"><span>${esc(x.method||'PEMBAYARAN')}<br><small>${esc(x.createdAt||'')}</small></span><b>${money(x.amount)}</b></div>`).join('')||'<p class="muted">Belum ada pembayaran.</p>';
-  const modal=document.createElement('div');modal.id='cashierTxDetailModal';modal.style.cssText='position:fixed;inset:0;z-index:2147482000;background:#0007;display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box';
-  modal.innerHTML=`<section style="background:#fff;border-radius:18px;padding:18px;width:100%;max-width:560px;max-height:88vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Detail Transaksi</h3><button onclick="document.getElementById('cashierTxDetailModal').remove()" style="width:auto;padding:8px 12px">TUTUP</button></div><p class="muted">${esc(t.receiptNumber)} · ${esc(t.createdAt)}</p><b>${esc(t.customerLabel)}</b><table style="width:100%;border-collapse:collapse;margin-top:12px">${lines}</table><hr><div style="display:flex;justify-content:space-between"><b>Total</b><b>${money(t.salesTotal)}</b></div><div style="display:flex;justify-content:space-between"><span>Dibayar</span><b>${money(t.paidTotal)}</b></div><div style="display:flex;justify-content:space-between"><span>Sisa</span><b>${money(t.remaining)}</b></div><p><b>Riwayat Pembayaran</b></p>${pays}<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button onclick="reprintCashierTransaction('${esc(t.transactionId)}')">CETAK ULANG NOTA</button><button class="secondary" onclick="shareCashierTransactionWA('${esc(t.transactionId)}')">KIRIM WA</button></div><p class="muted" style="font-size:11px">Edit transaksi akan diaktifkan setelah mekanisme koreksi stok dan laba aman diterapkan.</p></section>`;
-  document.body.appendChild(modal);
- }catch(e){alert('Detail transaksi gagal dimuat: '+(e.message||e));}
-}
-async function reprintCashierTransaction(transactionId){
- try{const d=await call('uiCashierTransactionDetail',token,branchId,transactionId),t=d.transaction;
-  const items=(d.details||[]).map(x=>({productId:x.productId,quantity:x.quantity,productName:x.productName,sellingPrice:x.sellingPrice}));
-  const printable=items.map(x=>({...x}));
-  const old=products;products=products.concat(printable.filter(x=>!products.some(p=>String(p.productId)===String(x.productId))).map(x=>({productId:x.productId,productName:x.productName,sellingPrice:x.sellingPrice})));
-  const payload={customerLabel:t.customerLabel,items:items.map(x=>({productId:x.productId,quantity:x.quantity})),cashReceived:t.paidTotal,paidAmount:t.paidTotal};
-  printReceipt({transactionId:t.transactionId,receiptNumber:t.receiptNumber,salesTotal:t.salesTotal,paidTotal:t.paidTotal,remaining:t.remaining,paymentStatus:t.paymentStatus},payload,null,()=>{});
-  products=old;
- }catch(e){alert('Cetak ulang gagal: '+(e.message||e));}
-}
-async function shareCashierTransactionWA(transactionId){
- try{const d=await call('uiCashierTransactionDetail',token,branchId,transactionId),t=d.transaction;
-  const itemLines=(d.details||[]).map(x=>`• ${x.productName}: ${x.quantity} ${x.unit} = ${money(x.lineTotal)}`).join('\\n');
-  const message=`NOTA AT FARM SAYUR\\nNo. Nota: ${t.receiptNumber}\\nPelanggan: ${t.customerLabel}\\n${itemLines}\\nTotal: ${money(t.salesTotal)}\\nDibayar: ${money(t.paidTotal)}\\nSisa: ${money(t.remaining)}\\nStatus: ${t.paymentStatus}\\nTerima kasih telah berbelanja.`;
-  window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank');
- }catch(e){alert('Nota WhatsApp gagal disiapkan: '+(e.message||e));}
-}
-
 function loadLocalProfilePhoto(){const saved=localStorage.getItem('atfarm_cashier_profile_photo_'+(user&&user.userId||'') );const img=document.getElementById('profilePhoto');if(img){img.src=saved||'';img.style.display=saved?'block':'none';const fallback=document.getElementById('profileAvatarFallback');if(fallback)fallback.style.display=saved?'none':'grid';}}
 function saveCashierProfilePhoto(event){const file=event.target.files&&event.target.files[0];if(!file)return;if(!file.type.startsWith('image/'))return alert('Pilih file gambar.');if(file.size>1200000)return alert('Ukuran foto maksimal 1,2 MB.');const reader=new FileReader();reader.onload=()=>{try{localStorage.setItem('atfarm_cashier_profile_photo_'+user.userId,reader.result);loadLocalProfilePhoto();alert('Foto profil tersimpan di perangkat ini.')}catch(e){alert('Foto tidak dapat disimpan. Gunakan gambar lebih kecil.')}};reader.readAsDataURL(file)}
 function saveCashierProfileName(){const name=document.getElementById('profileNameInput').value.trim();if(!name)return alert('Nama tampilan wajib diisi.');call('uiCashierUpdateProfile',token,{displayName:name}).then(r=>{user.displayName=r.displayName;document.getElementById('accountDisplayName').textContent=r.displayName;document.getElementById('who').textContent=r.displayName+' · '+user.role;alert('Nama akun berhasil diperbarui.')}).catch(e=>alert('Gagal menyimpan nama: '+e.message))}
