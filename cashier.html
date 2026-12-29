@@ -238,15 +238,28 @@ function boot(){
 }
 async function logout(){
   const oldToken=token;
+  // Putuskan sesi kasir dan tetap berada di halaman login khusus kasir/karyawan.
   token='';
+  user=null;
   sessionStorage.removeItem('kasirToken');
   sessionStorage.removeItem('atfarm_token');
   try{if(oldToken)await call('uiLogout',oldToken)}catch(e){console.warn('Pencabutan sesi:',e.message)}
-  try{redirectToOperational()}catch(e){
-    console.error('Gagal kembali ke Panel Operasional:',e);
-    document.body.innerHTML='<main style="font-family:Arial;padding:24px;text-align:center"><h2>Keluar berhasil</h2><p>Panel Operasional belum dapat dibuka.</p><button onclick="location.reload()">COBA LAGI</button></main>';
-  }
-
+  // Bersihkan keranjang lokal agar tidak terbuka oleh akun kasir berikutnya.
+  try{localStorage.removeItem(KEY)}catch(e){}
+  carts=[]; active=0; branchId=''; selectedMember=null; memberSearchCache=[];
+  const app=document.getElementById('app');
+  const loginBox=document.getElementById('login');
+  if(app)app.classList.add('hidden');
+  if(loginBox)loginBox.classList.remove('hidden');
+  const whoEl=document.getElementById('who');
+  if(whoEl)whoEl.textContent='';
+  const passwordEl=document.getElementById('password');
+  if(passwordEl)passwordEl.value='';
+  const usernameEl=document.getElementById('username');
+  if(usernameEl)usernameEl.value='';
+  const msg=document.getElementById('loginMsg');
+  if(msg)msg.textContent='Anda telah keluar. Silakan login kembali sebagai kasir/karyawan.';
+  window.scrollTo(0,0);
 }
 async function loadCatalog(){
  const sync=document.getElementById('syncInfo'), branchNameEl=document.getElementById('branchName'), pickerWrap=document.getElementById('branchPickerWrap'), picker=document.getElementById('branchPicker');
