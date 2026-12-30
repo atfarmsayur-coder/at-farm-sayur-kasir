@@ -1,0 +1,23 @@
+AT FARM KASIR V97 - PEMULIHAN ALUR PENOTALAN & LOGO NOTA
+
+Paket ini dibuat dari ZIP KASIR V96 yang diberikan pengguna.
+Yang dipertahankan tanpa diubah:
+- Tombol LANJUT KE PENOTALAN
+- Aksi tombol GO/Enter pada kolom nominal
+- Modal penotalan pembayaran
+- Alur transaksi, pembayaran, dan pindah ke pelanggan berikutnya
+- Tampilan dan menu Kasir lainnya
+
+Perubahan:
+- Preview nota mengambil pengaturan dan logo cabang secara online melalui uiCashierGetBranchAppSettings.
+- Logo dimasukkan ke nota.
+- Dialog cetak menunggu gambar logo selesai dimuat (maksimum 2,5 detik).
+- Cache PWA dinaikkan agar perangkat mengambil file baru.
+
+Backend:
+- Code.gs di paket diselaraskan dengan backend bersama V98.
+- Gunakan satu deployment Apps Script yang sama untuk ADMIN dan KASIR.
+- Jangan memasang backend terpisah untuk masing-masing aplikasi.
+
+Catatan:
+- Pengujian perangkat printer Android dan server produksi tetap perlu dilakukan setelah deploy.

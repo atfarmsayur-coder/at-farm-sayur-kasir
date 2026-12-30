@@ -1,4 +1,4 @@
-const CACHE='atfarm-kasir-pwa-v1';
+const CACHE='atfarm-kasir-pwa-v97';
 const CORE=['./cashier.html','./manifest-kasir.webmanifest','./config.js','./api.js','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(CORE);await self.skipWaiting();})());
