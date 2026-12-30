@@ -5,7 +5,7 @@
  */
 
 const APP = {
-  VERSION: 'V93-DISKON-ADMIN-MEMBER-BULK',
+  VERSION: 'V97-UNIFIED-ADMIN-KASIR-DISCOUNT-READY-ONLINE',
   DB_PROP: 'DB_SPREADSHEET_ID',
   SESSION_HOURS: 12,
   SHEETS: {
@@ -14,7 +14,6 @@ const APP = {
     PRODUK: ['productId','sku','productName','category','baseUnit','priceUnit','isActive','createdAt'],
     HARGA_PUSAT: ['priceId','productId','purchasePrice','sellingPrice','effectiveFrom','isActive','updatedAt','updatedBy'],
     HARGA_CABANG: ['branchPriceId','branchId','productId','purchasePrice','sellingPrice','effectiveFrom','isActive','updatedAt','updatedBy'],
-    STOK_CABANG: ['stockId','branchId','productId','quantityBase','updatedAt'],
     TRANSAKSI: ['transactionId','branchId','receiptNumber','customerLabel','status','paymentStatus','salesTotal','paidTotal','costSnapshotTotal','grossProfitSnapshot','receiptRequested','createdBy','createdAt','updatedAt','cancelReason','syncId'],
     DETAIL_TRANSAKSI: ['detailId','transactionId','productId','productNameSnapshot','quantity','unit','quantityBase','sellingPriceSnapshot','purchasePriceSnapshot','lineSalesTotal','lineCostTotal','lineGrossProfit'],
     PEMBAYARAN: ['paymentId','transactionId','branchId','amount','method','paymentType','createdBy','createdAt','note'],
@@ -300,8 +299,24 @@ function v42BranchCatalog_(user, requestedBranchId){
   return products.map(p=>{const pr=latestPrice_(prices.filter(x=>String(x.productId)===String(p.productId)))||{};return {productId:String(p.productId),sku:String(p.sku||''),productName:String(p.productName||''),category:String(p.category||''),baseUnit:String(p.baseUnit||''),priceUnit:String(p.priceUnit||''),isActive:true,purchasePrice:Number(pr.purchasePrice||0),sellingPrice:Number(pr.sellingPrice||0),priceSource:'CABANG'};});
 }
 function v42AdminListStock_(user, requestedBranchId){
-  const branches=authorizedBranches_(user,requestedBranchId||''), stock=rowsAsObjects_('STOK_CABANG'), prices=rowsAsObjects_('HARGA_CABANG').filter(x=>truthy_(x.isActive)), out=[];
-  branches.forEach(b=>{const bid=String(b.branchId),availability=availabilityMap_(bid);v42ProductsForBranch_(bid).forEach(p=>{const st=stock.find(x=>String(x.branchId)===bid&&String(x.productId)===String(p.productId));const centralPrices=v42IsCentralBranch_(bid)?rowsAsObjects_('HARGA_PUSAT').filter(x=>String(x.productId)===String(p.productId)&&truthy_(x.isActive)):[];const pr=latestPrice_(prices.filter(x=>String(x.branchId)===bid&&String(x.productId)===String(p.productId)))||latestPrice_(centralPrices)||{};out.push({stockId:st?String(st.stockId):'',branchId:bid,branchName:String(b.branchName||''),branchCode:String(b.branchCode||''),productId:String(p.productId),productName:String(p.productName||''),baseUnit:String(p.baseUnit||''),priceUnit:String(p.priceUnit||p.baseUnit||''),quantityBase:st?Number(st.quantityBase||0):0,purchasePrice:Number(pr.purchasePrice||0),sellingPrice:Number(pr.sellingPrice||0),priceSource:'CABANG',isReady:availability[String(p.productId)]!==false&&!!st&&Number(st.quantityBase||0)>0,updatedAt:st?String(st.updatedAt||''):'',priceUpdatedAt:pr.updatedAt?String(pr.updatedAt):''});});}); return out;
+  const branches=authorizedBranches_(user,requestedBranchId||'');
+  const prices=rowsAsObjects_('HARGA_CABANG').filter(x=>truthy_(x.isActive)), out=[];
+  branches.forEach(b=>{
+    const bid=String(b.branchId),availability=availabilityMap_(bid);
+    v42ProductsForBranch_(bid).forEach(p=>{
+      const centralPrices=v42IsCentralBranch_(bid)?rowsAsObjects_('HARGA_PUSAT').filter(x=>String(x.productId)===String(p.productId)&&truthy_(x.isActive)):[];
+      const pr=latestPrice_(prices.filter(x=>String(x.branchId)===bid&&String(x.productId)===String(p.productId)))||latestPrice_(centralPrices)||{};
+      out.push({
+        branchId:bid,branchName:String(b.branchName||''),branchCode:String(b.branchCode||''),
+        productId:String(p.productId),productName:String(p.productName||''),
+        baseUnit:String(p.baseUnit||''),priceUnit:String(p.priceUnit||p.baseUnit||''),
+        purchasePrice:Number(pr.purchasePrice||0),sellingPrice:Number(pr.sellingPrice||0),
+        priceSource:'CABANG',isReady:availability[String(p.productId)]!==false,
+        priceUpdatedAt:pr.updatedAt?String(pr.updatedAt):''
+      });
+    });
+  });
+  return out;
 }
 
 // ===== V56: STATUS KETERSEDIAAN READY / KOSONG PER CABANG =====
@@ -323,37 +338,52 @@ function availabilityMap_(branchId){
 }
 function adminSetProductAvailability_(user, body){
   assertCatalogAdmin_(user); body=body||{};
-  const branchId=String(body.branchId||''); const productId=String(body.productId||'');
+  const branchId=String(body.branchId||'').trim(), productId=String(body.productId||'').trim();
   if(!branchId||!productId) throw new Error('CABANG_DAN_PRODUK_WAJIB');
   authorizedBranches_(user,branchId);
   if(!v42FindBranchProduct_(branchId,productId)) throw new Error('PRODUK_TIDAK_DITEMUKAN');
   const ready=body.isReady===true || String(body.isReady).toLowerCase()==='true';
-  if(ready){const stock=rowsAsObjects_('STOK_CABANG').find(x=>String(x.branchId)===branchId&&String(x.productId)===productId);if(!stock||Number(stock.quantityBase||0)<=0)throw new Error('STOK_KOSONG_TIDAK_BISA_READY');}
-  const sh=ensureAvailabilitySheet_(), data=sh.getDataRange().getValues(), h=data[0].map(String);
-  const bi=h.indexOf('branchId'),pi=h.indexOf('productId'),ri=h.indexOf('isReady'),ui=h.indexOf('updatedAt'),by=h.indexOf('updatedBy');
-  const row=data.findIndex((r,i)=>i>0&&String(r[bi])===branchId&&String(r[pi])===productId);
-  const stamp=now_();
-  if(row>0){sh.getRange(row+1,ri+1).setValue(ready);sh.getRange(row+1,ui+1).setValue(stamp);sh.getRange(row+1,by+1).setValue(String(user.userId));}
-  else sh.appendRow([branchId,productId,ready,stamp,String(user.userId)]);
-  return {branchId,productId,isReady:ready,updatedAt:stamp};
+  const lock=LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh=ensureAvailabilitySheet_();
+    const last=sh.getLastRow(), lastCol=sh.getLastColumn();
+    if(lastCol<5) throw new Error('KOLOM_KETERSEDIAAN_PRODUK_TIDAK_LENGKAP');
+    const h=sh.getRange(1,1,1,lastCol).getValues()[0].map(v=>String(v).trim());
+    const bi=h.indexOf('branchId'),pi=h.indexOf('productId'),ri=h.indexOf('isReady'),ui=h.indexOf('updatedAt'),by=h.indexOf('updatedBy');
+    if([bi,pi,ri,ui,by].some(i=>i<0)) throw new Error('HEADER_KETERSEDIAAN_PRODUK_TIDAK_SESUAI');
+    let row=0;
+    if(last>1){
+      const rows=sh.getRange(2,1,last-1,lastCol).getValues();
+      for(let i=0;i<rows.length;i++) if(String(rows[i][bi]).trim()===branchId&&String(rows[i][pi]).trim()===productId){row=i+2;break;}
+    }
+    const stamp=now_();
+    if(row){sh.getRange(row,ri+1).setValue(ready);sh.getRange(row,ui+1).setValue(stamp);sh.getRange(row,by+1).setValue(String(user.userId));}
+    else {
+      const newRow=Array(lastCol).fill('');
+      newRow[bi]=branchId;newRow[pi]=productId;newRow[ri]=ready;newRow[ui]=stamp;newRow[by]=String(user.userId);
+      sh.appendRow(newRow);
+    }
+    SpreadsheetApp.flush();
+    return {branchId,productId,isReady:ready,updatedAt:stamp};
+  } finally { lock.releaseLock(); }
 }
 
 function cashierCatalog_(user, requestedBranchId) {
   if (!['KASIR','ADMIN_CABANG','ADMIN_PUSAT','KETUA','MANAGER'].includes(String(user.role))) throw new Error('ROLE_FORBIDDEN');
   const branchId=resolveUserBranch_(user,requestedBranchId);
-  const products=v42ProductsForBranch_(branchId), availability=availabilityMap_(branchId), stockRows=rowsAsObjects_('STOK_CABANG').filter(x=>String(x.branchId)===branchId);
+  const products=v42ProductsForBranch_(branchId), availability=availabilityMap_(branchId);
   const prices=rowsAsObjects_('HARGA_CABANG').filter(x=>String(x.branchId)===branchId&&truthy_(x.isActive));
   const centralPrices=v42IsCentralBranch_(branchId)?rowsAsObjects_('HARGA_PUSAT').filter(x=>truthy_(x.isActive)):[];
-  // Jangan sembunyikan kartu produk dari Kasir. READY/KOSONG dan stok menjadi status pembelian.
-  // Produk tanpa baris stok tetap ditampilkan dengan stok 0 dan tidak bisa masuk keranjang.
   return products.map(p=>{
-    const st=stockRows.find(x=>String(x.productId)===String(p.productId));
     const price=latestPrice_(prices.filter(x=>String(x.productId)===String(p.productId)))||latestPrice_(centralPrices.filter(x=>String(x.productId)===String(p.productId)));
     if(!price) return null;
-    const quantity=st?Number(st.quantityBase||0):0;
     const ready=availability[String(p.productId)]!==false;
-    const canAdd=ready&&quantity>0;
-    return {productId:String(p.productId),sku:String(p.sku||''),productName:String(p.productName||''),category:String(p.category||''),baseUnit:String(p.baseUnit||''),priceUnit:String(p.priceUnit||''),sellingPrice:Number(price.sellingPrice||0),priceSource:'CABANG',effectiveFrom:String(price.effectiveFrom||''),isReady:ready,stockQuantity:quantity,quantityBase:quantity,canAddToCart:canAdd};
+    return {
+      productId:String(p.productId),sku:String(p.sku||''),productName:String(p.productName||''),
+      category:String(p.category||''),baseUnit:String(p.baseUnit||''),priceUnit:String(p.priceUnit||''),
+      sellingPrice:Number(price.sellingPrice||0),priceSource:'CABANG',
+      effectiveFrom:String(price.effectiveFrom||''),isReady:ready,canAddToCart:ready
+    };
   }).filter(Boolean);
 }
 
@@ -451,7 +481,7 @@ function rowsAsObjects_(sheetName) {
 // V62 request-scoped branch database routing. Never route identity/control tables
 // (USERS, SESSIONS, CABANG, DATABASE_CABANG) away from the master spreadsheet.
 var V62_CONTEXT_BRANCH_ID_ = '';
-const V62_OPERATIONAL_SHEETS_ = ['PRODUK','PRODUK_CABANG','HARGA_PUSAT','HARGA_CABANG','STOK_CABANG','TRANSAKSI','DETAIL_TRANSAKSI','PEMBAYARAN','PENGELUARAN','RIWAYAT_HARGA','PENGATURAN','KETERSEDIAAN_PRODUK','PEMBELIAN','DETAIL_PEMBELIAN','PEMBAYARAN_PEMASOK','STOK_MUTASI','PEMASOK'];
+const V62_OPERATIONAL_SHEETS_ = ['PRODUK','PRODUK_CABANG','HARGA_PUSAT','HARGA_CABANG','TRANSAKSI','DETAIL_TRANSAKSI','PEMBAYARAN','PENGELUARAN','RIWAYAT_HARGA','PENGATURAN','KETERSEDIAAN_PRODUK','PEMBELIAN','DETAIL_PEMBELIAN','PEMBAYARAN_PEMASOK','STOK_MUTASI','PEMASOK'];
 function v62WithBranch_(branchId, callback) {
   const bid = String(branchId || '').trim();
   if (!bid) throw new Error('CABANG_AKTIF_WAJIB_DIPILIH');
@@ -550,7 +580,6 @@ function v62CreateOperationalDatabase_(branch) {
     PEMASOK: ['supplierId','supplierName','phone','address','notes','isActive','createdAt'],
     PEMBAYARAN_PEMASOK: ['paymentId','purchaseId','supplierId','branchId','amount','paymentDate','method','reference','note','createdBy','createdAt'],
     PEMBELIAN: ['purchaseId','branchId','supplierId','invoiceNumber','purchaseDate','totalAmount','paidAmount','paymentStatus','note','createdBy','createdAt'],
-    DETAIL_PEMBELIAN: ['purchaseDetailId','purchaseId','productId','productNameSnapshot','quantity','unit','quantityBase','unitCost','lineTotal'],
     STOK_MUTASI: ['movementId','branchId','productId','movementType','referenceId','quantityIn','quantityOut','balanceAfter','unitCost','movementDate','createdBy','note'],
     MEMBER_PELANGGAN: ['memberId','memberName','phone','address','notes','isActive','createdAt','createdBy'],
     PRODUK_CABANG: (typeof V42_BRANCH_PRODUCT_HEADERS_ !== 'undefined' ? V42_BRANCH_PRODUCT_HEADERS_ : ['branchProductId','branchId','sku','productName','category','baseUnit','priceUnit','isActive','createdAt'])
@@ -558,7 +587,7 @@ function v62CreateOperationalDatabase_(branch) {
   Object.keys(extraDefs).forEach(name=>{let sh=ss.getSheetByName(name);if(!sh)sh=ss.insertSheet(name);if(sh.getLastRow()===0){sh.getRange(1,1,1,extraDefs[name].length).setValues([extraDefs[name]]);sh.setFrozenRows(1);}});
   // Seed the new branch database from the corresponding master rows. This is a
   // one-time copy for a newly created DB; it never deletes or moves master data.
-  const seedNames=['PRODUK','HARGA_PUSAT','HARGA_CABANG','STOK_CABANG','PRODUK_CABANG','KETERSEDIAAN_PRODUK','PEMASOK','PEMBELIAN','DETAIL_PEMBELIAN','PEMBAYARAN_PEMASOK','STOK_MUTASI','MEMBER_PELANGGAN'];
+  const seedNames=['PRODUK','HARGA_PUSAT','HARGA_CABANG','PRODUK_CABANG','KETERSEDIAAN_PRODUK','MEMBER_PELANGGAN'];
   seedNames.forEach(name=>{
     const src=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty(APP.DB_PROP)).getSheetByName(name);
     const dst=ss.getSheetByName(name);
@@ -920,10 +949,49 @@ function uiSetPrice(token,productId,price){ return adminSetPrice_(requireAdminPa
  * Every method is explicitly whitelisted; each existing ui* method retains
  * its own session and role checks. Database schema and business logic unchanged.
  */
+
+// V90: pengaturan aplikasi dan identitas/logo nota disimpan ONLINE per database cabang.
+function v90DefaultAppSettings_(){return {paperWidth:'58',printCopies:1,autoPrint:false,showLogo:true,storeName:'AT FARM SAYUR',storeAddress:'',storePhone:'',storeMap:'',receiptTitle:'NOTA PENJUALAN',receiptFooter:'Terima kasih telah berbelanja',showCustomer:true,defaultPayment:'TUNAI',confirmClearCart:true,logoDataUrl:''};}
+function v90GetBranchAppSettings_(user, branchId){
+  const bid=resolveUserBranch_(user,branchId);
+  return v62WithBranch_(bid,function(){
+    const rows=rowsAsObjects_('PENGATURAN');
+    const row=rows.find(x=>String(x.settingKey)==='APP_SETTINGS_V90');
+    let saved={}; try{saved=row?JSON.parse(String(row.settingValue||'{}')):{}}catch(e){}
+    return Object.assign(v90DefaultAppSettings_(),saved,{branchId:bid});
+  });
+}
+function v90SaveBranchAppSettings_(user, branchId, settings){
+  const role=String(user.role||'').toUpperCase();
+  if(!['ADMIN_PUSAT','ADMIN_CABANG','KETUA'].includes(role)) throw new Error('ROLE_FORBIDDEN');
+  const bid=resolveUserBranch_(user,branchId), x=Object.assign(v90DefaultAppSettings_(),settings||{});
+  x.paperWidth=['58','80','custom'].includes(String(x.paperWidth))?String(x.paperWidth):'58';
+  x.printCopies=Math.max(1,Math.min(3,Number(x.printCopies)||1));
+  ['autoPrint','showLogo','showCustomer','confirmClearCart'].forEach(k=>x[k]=!!x[k]);
+  ['storeName','storeAddress','storePhone','storeMap','receiptTitle','receiptFooter'].forEach(k=>x[k]=String(x[k]||'').slice(0,k==='storeAddress'?300:k==='storeMap'?500:250));
+  x.defaultPayment=['TUNAI','TRANSFER','QRIS'].includes(String(x.defaultPayment))?String(x.defaultPayment):'TUNAI';
+  x.logoDataUrl=String(x.logoDataUrl||'');
+  if(x.logoDataUrl && (!/^data:image\/(png|jpeg|webp);base64,/i.test(x.logoDataUrl)||x.logoDataUrl.length>48000)) throw new Error('LOGO_INVALID_OR_TOO_LARGE_MAX_35KB');
+  const json=JSON.stringify(x); if(json.length>49000) throw new Error('PENGATURAN_TERLALU_BESAR');
+  return v62WithBranch_(bid,function(){
+    const sh=getSheet_('PENGATURAN'), values=sh.getDataRange().getValues(), headers=values[0].map(String), ki=headers.indexOf('settingKey'),vi=headers.indexOf('settingValue'),ui=headers.indexOf('updatedAt');
+    if(ki<0||vi<0) throw new Error('KOLOM_PENGATURAN_TIDAK_VALID');
+    let row=-1; for(let i=1;i<values.length;i++){if(String(values[i][ki])==='APP_SETTINGS_V90'){row=i+1;break;}}
+    const now=now_(); if(row<0){const newRow=Array(headers.length).fill('');newRow[ki]='APP_SETTINGS_V90';newRow[vi]=json;if(ui>=0)newRow[ui]=now;sh.appendRow(newRow);}else{sh.getRange(row,vi+1).setValue(json);if(ui>=0)sh.getRange(row,ui+1).setValue(now);}
+    return {ok:true,branchId:bid,settings:Object.assign({},x,{branchId:bid}),updatedAt:now};
+  });
+}
+function uiAdminGetBranchAppSettings(token,branchId){return v90GetBranchAppSettings_(requireAdminPanelSession_(token),branchId);}
+function uiAdminSaveBranchAppSettings(token,branchId,settings){return v90SaveBranchAppSettings_(requireAdminPanelSession_(token),branchId,settings);}
+function uiCashierGetBranchAppSettings(token,branchId){return v90GetBranchAppSettings_(requireSession_(token),branchId);}
+
 const UI_API_METHODS_ = {
   uiLogin: uiLogin,
   uiAdminMe: uiAdminMe,
   uiAdminUpdateProfile: uiAdminUpdateProfile,
+  uiAdminGetBranchAppSettings: uiAdminGetBranchAppSettings,
+  uiAdminSaveBranchAppSettings: uiAdminSaveBranchAppSettings,
+  uiCashierGetBranchAppSettings: uiCashierGetBranchAppSettings,
   uiListProducts: uiListProducts,
   uiSaveProduct: uiSaveProduct,
   uiImportProducts: uiImportProducts,
@@ -931,28 +999,23 @@ const UI_API_METHODS_ = {
   uiLogout: uiLogout,
   uiAdminListStock: uiAdminListStock,
   uiAdminSetProductAvailability: uiAdminSetProductAvailability,
-  uiAdminSetStock: uiAdminSetStock,
   uiAdminUpdateBranchInventory: uiAdminUpdateBranchInventory,
   uiAdminListTransactions: uiAdminListTransactions,
+  uiAdminListSoldItems: uiAdminListSoldItems,
   uiAdminReport: uiAdminReport,
   uiAdminCancelSale: uiAdminCancelSale,
   uiAdminAddExpense: uiAdminAddExpense,
   uiAdminListExpenses: uiAdminListExpenses,
-  uiAdminListSuppliers: uiAdminListSuppliers,
-  uiAdminSaveSupplier: uiAdminSaveSupplier,
-  uiAdminCreatePurchase: uiAdminCreatePurchase,
   uiAdminListPurchases: uiAdminListPurchases,
-  uiAdminListStockMovements: uiAdminListStockMovements,
-  uiAdminPaySupplier: uiAdminPaySupplier,
   uiAdminListSupplierPayments: uiAdminListSupplierPayments,
   uiListMembers: uiListMembers,
   uiSaveMember: uiSaveMember,
-  uiCashierLogin: uiCashierLogin,
-  uiCashierCatalog: uiCashierCatalog,
-  uiCashierBranches: uiCashierBranches,
   uiGetDiscountConfig: uiGetDiscountConfig,
   uiSaveDiscountConfig: uiSaveDiscountConfig,
   uiCashierDiscountQuote: uiCashierDiscountQuote,
+  uiCashierLogin: uiCashierLogin,
+  uiCashierCatalog: uiCashierCatalog,
+  uiCashierBranches: uiCashierBranches,
   uiCreateSale: uiCreateSale,
   uiAddPayment: uiAddPayment,
   uiListReceivables: uiListReceivables,
@@ -970,23 +1033,28 @@ const UI_API_METHODS_ = {
   uiBranchSaveStaff: uiBranchSaveStaff
 };
 
-// ===== DISKON TRANSAKSI: kebijakan ditetapkan Admin dan divalidasi server =====
 function discountDefaults_(){return {memberEnabled:false,memberThreshold:50,memberType:'PERCENT',memberValue:0,bulkEnabled:false,bulkMinSubtotal:0,bulkType:'PERCENT',bulkValue:0};}
+
 function discountSettingKey_(){return 'DISCOUNT_POLICY_V1';}
+
 function discountSettingsSheet_(){let sh=null;try{sh=getSheet_('PENGATURAN')}catch(e){const id=PropertiesService.getScriptProperties().getProperty(APP.DB_PROP);let target=id;if(V62_CONTEXT_BRANCH_ID_&&V62_OPERATIONAL_SHEETS_.indexOf('PENGATURAN')>=0)target=v62OperationalSpreadsheetId_(V62_CONTEXT_BRANCH_ID_);const ss=SpreadsheetApp.openById(target);sh=ss.insertSheet('PENGATURAN');sh.getRange(1,1,1,3).setValues([['settingKey','settingValue','updatedAt']]);sh.setFrozenRows(1);}return sh;}
-function readDiscountPolicy_(){
-  const defaults=discountDefaults_();
-  try{discountSettingsSheet_();const rows=rowsAsObjects_('PENGATURAN');const row=rows.find(x=>String(x.settingKey)===discountSettingKey_());if(!row||!row.settingValue)return defaults;return Object.assign(defaults,JSON.parse(String(row.settingValue)));}catch(e){return defaults;}
-}
+
 function ensureTxDiscountColumns_(){
  const sh=getSheet_('TRANSAKSI');let h=sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(String);
  ['customerId','grossSalesTotal','discountAmount','discountType','discountValue','memberTransactionCountAtSale'].forEach(k=>{if(h.indexOf(k)<0){sh.getRange(1,sh.getLastColumn()+1).setValue(k);h.push(k);}});
  return h;
 }
+
+function readDiscountPolicy_(){
+  const defaults=discountDefaults_();
+  try{discountSettingsSheet_();const rows=rowsAsObjects_('PENGATURAN');const row=rows.find(x=>String(x.settingKey)===discountSettingKey_());if(!row||!row.settingValue)return defaults;return Object.assign(defaults,JSON.parse(String(row.settingValue)));}catch(e){return defaults;}
+}
+
 function memberCompletedCount_(memberId){
  if(!memberId)return 0;ensureTxDiscountColumns_();
  return rowsAsObjects_('TRANSAKSI').filter(t=>String(t.customerId||'')===String(memberId)&&String(t.receiptNumber||'')&& !/BATAL|CANCEL/i.test(String(t.status||''))).length;
 }
+
 function calculateDiscount_(policy,subtotal,memberId){
  const p=Object.assign(discountDefaults_(),policy||{});const count=memberId?memberCompletedCount_(memberId):0;
  let candidates=[];
@@ -996,10 +1064,12 @@ function calculateDiscount_(policy,subtotal,memberId){
  const chosen=valid[0]||{kind:'NONE',type:'AMOUNT',value:0,amount:0};
  return {subtotal,discountAmount:chosen.amount,discountKind:chosen.kind,discountType:chosen.type,discountValue:chosen.value,memberTransactionCount:count,memberEligible:!!(p.memberEnabled&&memberId&&count>=Math.max(1,Number(p.memberThreshold)||50)),bulkEligible:!!(p.bulkEnabled&&subtotal>=Math.max(0,Number(p.bulkMinSubtotal)||0)),policy:p};
 }
+
 function uiGetDiscountConfig(token,branchId){
  const u=requireSession_(token);if(!['ADMIN_PUSAT','ADMIN_CABANG','KETUA','MANAGER','KASIR'].includes(String(u.role)))throw new Error('ROLE_FORBIDDEN');
  const bid=resolveUserBranch_(u,branchId||'');return v62WithBranch_(bid,()=>({branchId:bid,policy:readDiscountPolicy_()}));
 }
+
 function uiSaveDiscountConfig(token,payload){
  const u=requireAdminPanelSession_(token);const p=payload||{};const bid=resolveUserBranch_(u,p.branchId||'');
  if(!['ADMIN_PUSAT','ADMIN_CABANG','KETUA','MANAGER'].includes(String(u.role)))throw new Error('ROLE_FORBIDDEN');
@@ -1010,10 +1080,13 @@ function uiSaveDiscountConfig(token,payload){
  if(policy.memberType==='PERCENT'&&policy.memberValue>100||policy.bulkType==='PERCENT'&&policy.bulkValue>100)throw new Error('PERSENTASE_MAKSIMAL_100');
  return v62WithBranch_(bid,()=>{const sh=discountSettingsSheet_();const rows=rowsAsObjects_('PENGATURAN');const ix=rows.findIndex(x=>String(x.settingKey)===discountSettingKey_());const values=[discountSettingKey_(),JSON.stringify(policy),now_()];if(ix>=0)sh.getRange(ix+2,1,1,3).setValues([values]);else sh.appendRow(values);return {ok:true,branchId:bid,policy};});
 }
+
 function uiCashierDiscountQuote(token,payload){
  const u=requireSession_(token),p=payload||{},bid=resolveUserBranch_(u,p.branchId||'');
  return v62WithBranch_(bid,()=>calculateDiscount_(readDiscountPolicy_(),Math.max(0,Number(p.subtotal)||0),String(p.customerId||'')));
 }
+
+/** CASHIER API — multi-cart drafts stay on each device; official sales are stored here. */
 
 /** CASHIER API — multi-cart drafts stay on each device; official sales are stored here. */
 function createSale_(user, body) {
@@ -1035,7 +1108,6 @@ function createSale_(user, body) {
       const p = catalog.find(x => String(x.productId) === String(it.productId));
       if (!p) throw new Error('PRODUCT_NOT_AVAILABLE_' + it.productId);
       if (p.isReady === false) throw new Error('PRODUK_KOSONG_' + p.productName);
-      if (!(Number(p.stockQuantity || 0) > 0)) throw new Error('STOK_HABIS_' + p.productName);
       const qty = Number(it.quantity);
       if (!(qty > 0) || !isFinite(qty)) throw new Error('INVALID_QUANTITY');
       const line = Math.round(qty * Number(p.sellingPrice));
@@ -1053,17 +1125,14 @@ function createSale_(user, body) {
     const grossSubtotal=total;
     const discountAmount=discountQuote.discountAmount;
     total=Math.max(0,grossSubtotal-discountAmount);
-    // Alokasikan diskon secara proporsional ke detail agar laba transaksi konsisten.
-    if(discountAmount>0&&grossSubtotal>0){let allocated=0;details.forEach((d,i)=>{const share=i===details.length-1?discountAmount-allocated:Math.round(discountAmount*d.line/grossSubtotal);allocated+=share;d.line=Math.max(0,d.line-share);});}
-    // Penjualan wajib memiliki stok tercatat dan stok harus mencukupi; stok kosong tidak boleh terjual.
-    const stockRows = rowsAsObjects_('STOK_CABANG');
-    const stockPlan = details.map(d => {
-      const qBase = quantityToBase_(d.qty,d.p.priceUnit,d.p.baseUnit);
-      const row = stockRows.find(x => String(x.branchId)===branchId && String(x.productId)===String(d.p.productId));
-      if (!row) throw new Error('STOK_BELUM_DICATAT_' + d.p.productName);
-      if (Number(row.quantityBase||0) < qBase) throw new Error('STOK_TIDAK_CUKUP_' + d.p.productName);
-      return { productId:String(d.p.productId), qBase:qBase, row:row };
-    });
+    // Alokasikan diskon secara proporsional ke rincian barang agar laba tetap konsisten.
+    if(discountAmount>0&&grossSubtotal>0){
+      let allocated=0;
+      details.forEach((d,i)=>{
+        const share=i===details.length-1?discountAmount-allocated:Math.round(discountAmount*d.line/grossSubtotal);
+        allocated+=share;d.line=Math.max(0,d.line-share);
+      });
+    }
     const tendered = Math.max(0, Number(body.cashReceived !== undefined ? body.cashReceived : body.paidAmount || 0));
     const method = String(body.paymentMethod || 'TUNAI').toUpperCase();
     const paid = Math.min(total, tendered);
@@ -1079,7 +1148,12 @@ function createSale_(user, body) {
     const txCols=ensureTxDiscountColumns_();
     const txRow=txSheet.getLastRow();
     const setTx=(key,value)=>{const ci=txCols.indexOf(key);if(ci>=0)txSheet.getRange(txRow,ci+1).setValue(value);};
-    setTx('customerId',customerId);setTx('grossSalesTotal',grossSubtotal);setTx('discountAmount',discountAmount);setTx('discountType',discountQuote.discountKind);setTx('discountValue',discountQuote.discountValue);setTx('memberTransactionCountAtSale',discountQuote.memberTransactionCount);
+    setTx('customerId',customerId);
+    setTx('grossSalesTotal',grossSubtotal);
+    setTx('discountAmount',discountAmount);
+    setTx('discountType',discountQuote.discountKind);
+    setTx('discountValue',discountQuote.discountValue);
+    setTx('memberTransactionCountAtSale',discountQuote.memberTransactionCount);
     const txHead=txSheet.getRange(1,1,1,txSheet.getLastColumn()).getValues()[0].map(String);
     txSheet.getRange(txSheet.getLastRow(),txHead.indexOf('cashReceived')+1).setValue(tendered);
     txSheet.getRange(txSheet.getLastRow(),txHead.indexOf('changeGiven')+1).setValue(change);
@@ -1093,22 +1167,6 @@ function createSale_(user, body) {
       d.qty, d.p.priceUnit, quantityToBase_(d.qty,d.p.priceUnit,d.p.baseUnit),
       d.p.sellingPrice, d.purchasePrice, d.line, d.lineCost, d.line-d.lineCost
     ]));
-    const stockSheet = getSheet_('STOK_CABANG');
-    stockPlan.forEach(s => {
-      if (!s.row) return;
-      const all = stockSheet.getDataRange().getValues();
-      const headers = all[0].map(String);
-      const branchCol = headers.indexOf('branchId'), productCol = headers.indexOf('productId');
-      const qtyCol = headers.indexOf('quantityBase'), updatedCol = headers.indexOf('updatedAt');
-      const rowIndex = all.findIndex((r,i)=>i>0 && String(r[branchCol])===branchId && String(r[productCol])===s.productId);
-      if (rowIndex>0) {
-        const newBalance=Number(all[rowIndex][qtyCol]||0)-s.qBase;
-        stockSheet.getRange(rowIndex+1,qtyCol+1).setValue(newBalance);
-        stockSheet.getRange(rowIndex+1,updatedCol+1).setValue(stamp);
-        ensureV6Sheets_();
-        getSheet_('STOK_MUTASI').appendRow(['MOV-'+Utilities.getUuid(),branchId,s.productId,'PENJUALAN',transactionId,0,s.qBase,newBalance,0,Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyy-MM-dd'),String(user.userId),'Pengurangan stok dari transaksi kasir '+receipt]);
-      }
-    });
     if (paid > 0) getSheet_('PEMBAYARAN').appendRow([
       'PAY-' + Utilities.getUuid(),transactionId,branchId,paid,String(body.paymentMethod || 'TUNAI'),
       paid>=total?'PELUNASAN':'DP',user.userId,stamp,String(body.paymentNote || '')
@@ -1233,19 +1291,6 @@ function branchAdminSaveStaff_(user,p) {
 // ===== STOK, MONITORING TRANSAKSI & LAPORAN ADMIN =====
 function adminListStock_(user, requestedBranchId) { assertCatalogAdmin_(user); return v42AdminListStock_(user,requestedBranchId); }
 
-function adminSetStock_(user, body) {
-  assertCatalogAdmin_(user);
-  const branchId=resolveUserBranch_(user,body.branchId);
-  const productId=String(body.productId||''), qty=Number(body.quantityBase);
-  if(!productId || !v42FindBranchProduct_(branchId,productId)) throw new Error('PRODUK_TIDAK_DITEMUKAN');
-  if(!Number.isFinite(qty)||qty<0) throw new Error('STOK_TIDAK_VALID');
-  const sh=getSheet_('STOK_CABANG'), data=sh.getDataRange().getValues(), h=data[0].map(String);
-  const bi=h.indexOf('branchId'), pi=h.indexOf('productId'), qi=h.indexOf('quantityBase'), ui=h.indexOf('updatedAt');
-  const i=data.findIndex((r,n)=>n>0&&String(r[bi])===branchId&&String(r[pi])===productId);
-  if(i>0){sh.getRange(i+1,qi+1).setValue(qty);sh.getRange(i+1,ui+1).setValue(now_());}
-  else sh.appendRow(['STK-'+Utilities.getUuid(),branchId,productId,qty,now_()]);
-  return {branchId,productId,quantityBase:qty};
-}
 function adminUpdateBranchInventory_(user, body) {
   assertCatalogAdmin_(user);
   body=body||{};
@@ -1253,36 +1298,24 @@ function adminUpdateBranchInventory_(user, body) {
   const productId=String(body.productId||'');
   const product=v42FindBranchProduct_(branchId,productId);
   if(!product) throw new Error('PRODUK_TIDAK_DITEMUKAN');
-  const quantity=Number(body.quantityBase),purchase=Number(body.purchasePrice),selling=Number(body.sellingPrice);
-  if(!Number.isFinite(quantity)||quantity<0) throw new Error('STOK_TIDAK_VALID');
+  const purchase=Number(body.purchasePrice),selling=Number(body.sellingPrice);
   if(!Number.isFinite(purchase)||purchase<0) throw new Error('HARGA_BELI_TIDAK_VALID');
   if(!Number.isFinite(selling)||selling<0) throw new Error('HARGA_JUAL_TIDAK_VALID');
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try {
     ensureV6Sheets_();
-    const stockSh=getSheet_('STOK_CABANG'),stockData=stockSh.getDataRange().getValues(),stockHead=stockData[0].map(String);
-    const bi=stockHead.indexOf('branchId'),pi=stockHead.indexOf('productId'),qi=stockHead.indexOf('quantityBase'),ui=stockHead.indexOf('updatedAt'),si=stockHead.indexOf('stockId');
-    const row=stockData.findIndex((r,i)=>i>0&&String(r[bi])===branchId&&String(r[pi])===productId);
-    const oldQty=row>0?Number(stockData[row][qi]||0):0;
-    const stamp=now_();
-    if(row>0){stockSh.getRange(row+1,qi+1).setValue(quantity);stockSh.getRange(row+1,ui+1).setValue(stamp);}
-    else stockSh.appendRow(['STK-'+Utilities.getUuid(),branchId,productId,quantity,stamp]);
-    const delta=quantity-oldQty;
-    if(Math.abs(delta)>0.0000001){
-      getSheet_('STOK_MUTASI').appendRow(['MOV-'+Utilities.getUuid(),branchId,productId,'PENYESUAIAN','',delta>0?delta:0,delta<0?Math.abs(delta):0,quantity, purchase,Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyy-MM-dd'),String(user.userId),'Penyesuaian stok dari menu Stok Barang']);
-    }
     const priceSh=getSheet_('HARGA_CABANG'),priceData=priceSh.getDataRange().getValues(),ph=priceData[0].map(String);
-    const pbi=ph.indexOf('branchId'),ppi=ph.indexOf('productId'),pai=ph.indexOf('isActive'),ppc=ph.indexOf('purchasePrice'),ps=ph.indexOf('sellingPrice');
+    const pbi=ph.indexOf('branchId'),ppi=ph.indexOf('productId'),pai=ph.indexOf('isActive');
     const central=latestPrice_(rowsAsObjects_('HARGA_PUSAT').filter(x=>String(x.productId)===productId&&truthy_(x.isActive)));
     const currentRows=rowsAsObjects_('HARGA_CABANG').filter(x=>String(x.branchId)===branchId&&String(x.productId)===productId&&truthy_(x.isActive));
     const current=latestPrice_(currentRows)||central||{};
-    const oldPurchase=Number(current.purchasePrice||0),oldSelling=Number(current.sellingPrice||0);
+    const oldPurchase=Number(current.purchasePrice||0),oldSelling=Number(current.sellingPrice||0),stamp=now_();
     for(let i=1;i<priceData.length;i++) if(String(priceData[i][pbi])===branchId&&String(priceData[i][ppi])===productId&&truthy_(priceData[i][pai])) priceSh.getRange(i+1,pai+1).setValue(false);
     priceSh.appendRow(['BPH-'+Utilities.getUuid().slice(0,12).toUpperCase(),branchId,productId,purchase,selling,stamp,true,stamp,String(user.userId)]);
     const hist=getSheet_('RIWAYAT_HARGA');
     if(oldPurchase!==purchase) hist.appendRow(['HST-'+Utilities.getUuid().slice(0,12).toUpperCase(),branchId,productId,'BELI',oldPurchase,purchase,stamp,String(user.userId),stamp]);
     if(oldSelling!==selling) hist.appendRow(['HST-'+Utilities.getUuid().slice(0,12).toUpperCase(),branchId,productId,'JUAL',oldSelling,selling,stamp,String(user.userId),stamp]);
-    return {branchId,productId,quantityBase:quantity,purchasePrice:purchase,sellingPrice:selling,grossMarginPerUnit:selling-purchase,stockDelta:delta,updatedAt:stamp};
+    return {branchId,productId,purchasePrice:purchase,sellingPrice:selling,grossMarginPerUnit:selling-purchase,updatedAt:stamp};
   } finally {lock.releaseLock();}
 }
 
@@ -1399,7 +1432,6 @@ function uiAdminListStock(token,branchId){
   return out;
 }
 function uiAdminSetProductAvailability(token,payload){const u=requireAdminPanelSession_(token),p=payload||{};return v62WithBranch_(p.branchId||resolveUserBranch_(u,''),()=>adminSetProductAvailability_(u,p));}
-function uiAdminSetStock(token,payload){const u=requireAdminPanelSession_(token),p=payload||{};return v62WithBranch_(p.branchId||resolveUserBranch_(u,''),()=>adminSetStock_(u,p));}
 function uiAdminUpdateBranchInventory(token,payload){const u=requireAdminPanelSession_(token),p=payload||{};return v62WithBranch_(p.branchId||resolveUserBranch_(u,''),()=>adminUpdateBranchInventory_(u,p));}
 function uiAdminListTransactions(token,payload){
   const u=requireAdminPanelSession_(token),p=Object.assign({},payload||{}), requested=String(p.branchId||'').trim();
@@ -1408,6 +1440,30 @@ function uiAdminListTransactions(token,payload){
   branches.forEach(b=>{const bid=String(b.branchId);const rows=v62WithBranch_(bid,()=>adminListTransactions_(u,Object.assign({},p,{branchId:bid})));out=out.concat(rows||[]);});
   return out.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,500);
 }
+function uiAdminListSoldItems(token,payload){
+  const u=requireAdminPanelSession_(token),p=Object.assign({},payload||{}),requested=String(p.branchId||'').trim();
+  const readBranch=(bid)=>v62WithBranch_(bid,()=>adminListSoldItems_(u,Object.assign({},p,{branchId:bid})));
+  if(requested)return readBranch(requested);
+  const branches=authorizedBranches_(u,'');let out=[];
+  branches.forEach(b=>{out=out.concat(readBranch(String(b.branchId))||[]);});
+  return out.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5000);
+}
+function adminListSoldItems_(user,body){
+  assertCatalogAdmin_(user);body=body||{};
+  const branches=authorizedBranches_(user,body.branchId||'');
+  const ids=branches.map(b=>String(b.branchId));
+  const from=body.from?new Date(String(body.from)+'T00:00:00').getTime():0;
+  const to=body.to?new Date(String(body.to)+'T23:59:59.999').getTime():Date.now()+86400000;
+  const users=rowsAsObjects_('USERS');
+  const tx=rowsAsObjects_('TRANSAKSI').filter(t=>ids.includes(String(t.branchId))&&String(t.status)!=='DIBATALKAN'&&new Date(t.createdAt).getTime()>=from&&new Date(t.createdAt).getTime()<=to);
+  const txMap={};tx.forEach(t=>txMap[String(t.transactionId)]=t);
+  const details=rowsAsObjects_('DETAIL_TRANSAKSI').filter(d=>!!txMap[String(d.transactionId)]).map(d=>{
+    const t=txMap[String(d.transactionId)],u=users.find(x=>String(x.userId)===String(t.createdBy));
+    return {detailId:String(d.detailId||''),transactionId:String(t.transactionId),branchId:String(t.branchId),createdAt:String(t.createdAt),receiptNumber:String(t.receiptNumber||''),customerLabel:String(t.customerLabel||'Pelanggan umum'),cashier:u?String(u.displayName):String(t.createdBy||'-'),productId:String(d.productId||''),productName:String(d.productNameSnapshot||'Produk tidak bernama'),quantity:Number(d.quantity||0),unit:String(d.unit||''),sellingPrice:Number(d.sellingPriceSnapshot||0),lineSalesTotal:Number(d.lineSalesTotal||0),purchasePrice:Number(d.purchasePriceSnapshot||0),lineCostTotal:d.lineCostTotal===''||d.lineCostTotal===null||d.lineCostTotal===undefined?null:Number(d.lineCostTotal),lineGrossProfit:d.lineGrossProfit===''||d.lineGrossProfit===null||d.lineGrossProfit===undefined?null:Number(d.lineGrossProfit)};
+  });
+  return details.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5000);
+}
+
 function uiAdminReport(token,payload){
   const u=requireAdminPanelSession_(token),p=Object.assign({},payload||{}), requested=String(p.branchId||'').trim();
   if(requested) return v62WithBranch_(requested,()=>adminReport_(u,Object.assign({},p,{branchId:requested})));
@@ -1456,17 +1512,11 @@ function adminCancelSale_(user, body) {
     resolveUserBranch_(user,branchId);
     if(String(r[ix('status')])==='DIBATALKAN')throw new Error('TRANSACTION_ALREADY_CANCELLED');
     if(Number(r[ix('paidTotal')]||0)>0)throw new Error('REFUND_REQUIRED_BEFORE_CANCEL');
-    const details=rowsAsObjects_('DETAIL_TRANSAKSI').filter(d=>String(d.transactionId)===txId);
-    const stock=getSheet_('STOK_CABANG'), all=stock.getDataRange().getValues(), sh=all[0].map(String);
-    const bi=sh.indexOf('branchId'),pi=sh.indexOf('productId'),qi=sh.indexOf('quantityBase'),ui=sh.indexOf('updatedAt');
-    details.forEach(d=>{
-      const i=all.findIndex((x,n)=>n>0&&String(x[bi])===branchId&&String(x[pi])===String(d.productId));
-      if(i>0){stock.getRange(i+1,qi+1).setValue(Number(all[i][qi]||0)+Number(d.quantityBase||0));stock.getRange(i+1,ui+1).setValue(now_());}
-    });
+    // READY/KOSONG tidak memakai saldo jumlah stok; pembatalan transaksi tidak mengubah status barang.
     tx.getRange(row+1,ix('status')+1).setValue('DIBATALKAN');
     tx.getRange(row+1,ix('cancelReason')+1).setValue(reason);
     tx.getRange(row+1,ix('updatedAt')+1).setValue(now_());
-    return {transactionId:txId,status:'DIBATALKAN',stockRestored:details.length};
+    return {transactionId:txId,status:'DIBATALKAN',stockRestored:false};
   } finally {lock.releaseLock();}
 }
 function adminAddExpense_(user, body) {
@@ -1496,8 +1546,6 @@ function ensureV6Sheets_() {
     PEMASOK: ['supplierId','supplierName','phone','address','notes','isActive','createdAt'],
     PEMBAYARAN_PEMASOK: ['paymentId','purchaseId','supplierId','branchId','amount','paymentDate','method','reference','note','createdBy','createdAt'],
     PEMBELIAN: ['purchaseId','branchId','supplierId','invoiceNumber','purchaseDate','totalAmount','paidAmount','paymentStatus','note','createdBy','createdAt'],
-    DETAIL_PEMBELIAN: ['purchaseDetailId','purchaseId','productId','productNameSnapshot','quantity','unit','quantityBase','unitCost','lineTotal'],
-    STOK_MUTASI: ['movementId','branchId','productId','movementType','referenceId','quantityIn','quantityOut','balanceAfter','unitCost','movementDate','createdBy','note']
   };
   const masterId=PropertiesService.getScriptProperties().getProperty(APP.DB_PROP);
   if(!masterId) throw new Error('DATABASE_NOT_INITIALIZED');
@@ -1526,72 +1574,8 @@ function adminSaveSupplier_(user, body) {
   if(found>=0) sh.getRange(found+2,1,1,row.length).setValues([row]); else sh.appendRow(row);
   return {supplierId:id,supplierName:name};
 }
-function adminCreatePurchase_(user, body) {
-  assertPurchaseAdmin_(user);
-  const branchId=resolveUserBranch_(user,body.branchId||'');
-  const supplierId=String(body.supplierId||'');
-  const supplier=rowsAsObjects_('PEMASOK').find(x=>String(x.supplierId)===supplierId&&truthy_(x.isActive));
-  if(!supplier) throw new Error('PEMASOK_TIDAK_VALID');
-  const items=Array.isArray(body.items)?body.items:[];
-  if(!items.length) throw new Error('ITEM_PEMBELIAN_KOSONG');
-  const products=v42ProductsForBranch_(branchId);
-  const stockSh=getSheet_('STOK_CABANG');
-  const stockRows=rowsAsObjects_('STOK_CABANG');
-  const purchaseId='PUR-'+Utilities.getUuid().toUpperCase();
-  const purchaseDate=String(body.purchaseDate||Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyy-MM-dd'));
-  const invoice=String(body.invoiceNumber||'').trim();
-  const normalized=[];
-  const seenProducts={};
-  let total=0;
-  items.forEach(it=>{
-    const p=products.find(x=>String(x.productId)===String(it.productId)&&truthy_(x.isActive));
-    const qty=Number(it.quantity||0), unit=String(it.unit||'').toLowerCase(), cost=Number(it.unitCost||0);
-    if(!p||!(qty>0)||!(cost>=0)||unit!==String(p.baseUnit).toLowerCase()) throw new Error('ITEM_PEMBELIAN_TIDAK_VALID');
-    if(seenProducts[String(p.productId)]) throw new Error('PRODUK_DUPLIKAT_GABUNGKAN_DALAM_SATU_BARIS');
-    seenProducts[String(p.productId)]=true;
-    const base=quantityToBase_(qty,unit,String(p.baseUnit).toLowerCase());
-    const line=qty*cost;
-    total+=line;
-    normalized.push({p,qty,unit,cost,base,line});
-  });
-  const paid=Math.max(0,Math.min(total,Number(body.paidAmount||0)));
-  const lock=LockService.getScriptLock(); lock.waitLock(20000);
-  try {
-    getSheet_('PEMBELIAN').appendRow([purchaseId,branchId,supplierId,invoice,purchaseDate,total,paid,paid>=total?'LUNAS':paid>0?'DP':'BELUM_LUNAS',String(body.note||''),user.userId,now_()]);
-    if(paid>0) getSheet_('PEMBAYARAN_PEMASOK').appendRow(['SPAY-'+Utilities.getUuid(),purchaseId,supplierId,branchId,paid,purchaseDate,String(body.paymentMethod||'TUNAI'),String(body.paymentReference||''),'Pembayaran awal saat input pembelian',user.userId,now_()]);
-    const detailSh=getSheet_('DETAIL_PEMBELIAN');
-    const movementSh=getSheet_('STOK_MUTASI');
-    normalized.forEach(x=>{
-      detailSh.appendRow(['PDT-'+Utilities.getUuid(),purchaseId,x.p.productId,x.p.productName,x.qty,x.unit,x.base,x.cost,x.line]);
-      const existing=stockRows.find(s=>String(s.branchId)===branchId&&String(s.productId)===String(x.p.productId));
-      const oldQty=existing?Number(existing.quantityBase||0):0;
-      const newQty=oldQty+x.base;
-      if(existing){
-        const vals=stockSh.getDataRange().getValues(), h=vals[0].map(String);
-        const ri=vals.findIndex((r,n)=>n>0&&String(r[h.indexOf('stockId')])===String(existing.stockId));
-        if(ri>0){stockSh.getRange(ri+1,h.indexOf('quantityBase')+1).setValue(newQty);stockSh.getRange(ri+1,h.indexOf('updatedAt')+1).setValue(now_());}
-      } else stockSh.appendRow(['STK-'+Utilities.getUuid(),branchId,x.p.productId,newQty,now_()]);
-      movementSh.appendRow(['MOV-'+Utilities.getUuid(),branchId,x.p.productId,'PEMBELIAN',purchaseId,x.base,0,newQty,x.cost,purchaseDate,user.userId,String(body.note||invoice||'Stok masuk pembelian')]);
-      // Barang yang baru diterima otomatis tersedia untuk kasir jika stok akhirnya positif.
-      const availabilitySh=ensureAvailabilitySheet_(),availabilityData=availabilitySh.getDataRange().getValues(),availabilityHead=availabilityData[0].map(String);
-      const abi=availabilityHead.indexOf('branchId'),api=availabilityHead.indexOf('productId'),ari=availabilityHead.indexOf('isReady'),aui=availabilityHead.indexOf('updatedAt'),aby=availabilityHead.indexOf('updatedBy');
-      const availabilityRow=availabilityData.findIndex((r,n)=>n>0&&String(r[abi])===branchId&&String(r[api])===String(x.p.productId));
-      if(availabilityRow>0){availabilitySh.getRange(availabilityRow+1,ari+1).setValue(newQty>0);availabilitySh.getRange(availabilityRow+1,aui+1).setValue(now_());availabilitySh.getRange(availabilityRow+1,aby+1).setValue(String(user.userId));}
-      else availabilitySh.appendRow([branchId,String(x.p.productId),newQty>0,now_(),String(user.userId)]);
-      // Harga modal rata-rata tertimbang per cabang, tanpa mengubah harga jual.
-      const cp=rowsAsObjects_('HARGA_CABANG').filter(z=>String(z.branchId)===branchId&&String(z.productId)===String(x.p.productId)&&truthy_(z.isActive));
-      const pp=rowsAsObjects_('HARGA_PUSAT').filter(z=>String(z.productId)===String(x.p.productId)&&truthy_(z.isActive));
-      const current=latestPrice_(cp.length?cp:pp);
-      const oldCost=current?Number(current.purchasePrice||0):0;
-      const oldBase=oldQty;
-      const avg=(oldBase*oldCost+x.base*x.cost)/(oldBase+x.base);
-      const selling=current?Number(current.sellingPrice||0):0;
-      const priceSh=getSheet_('HARGA_CABANG');
-      priceSh.appendRow(['BPH-'+Utilities.getUuid(),branchId,x.p.productId,avg,selling,now_(),true,now_(),user.userId]);
-    });
-    return {purchaseId,branchId,totalAmount:total,paidAmount:paid,remaining:total-paid,itemCount:normalized.length};
-  } finally {lock.releaseLock();}
-}
+// Input pembelian yang menambah saldo STOK_CABANG telah dihapus.
+// Belanja/kulakan dicatat melalui modul Pengeluaran dan harga modal per cabang.
 function adminListPurchases_(user, body) {
   assertPurchaseAdmin_(user);
   const branches=authorizedBranches_(user,body.branchId||''), ids=branches.map(b=>String(b.branchId));
