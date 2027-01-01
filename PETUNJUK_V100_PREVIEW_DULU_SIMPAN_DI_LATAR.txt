@@ -1,0 +1,19 @@
+AT FARM SAYUR KASIR V100 — PREVIEW NOTA LEBIH DAHULU
+
+Perubahan alur BAYAR & PRINT:
+1. Setelah kasir menekan BAYAR & PRINT, pratinjau nota sementara langsung muncul.
+2. Pada saat yang sama, transaksi dikirim ke server di latar belakang.
+3. Jika server mengonfirmasi sukses, pratinjau final dengan nomor nota resmi menggantikan pratinjau sementara, lalu dialog cetak otomatis dibuka.
+4. Setelah dialog cetak selesai/ditutup, alur lama menyelesaikan transaksi dan berpindah ke tab pelanggan berikutnya di menu Produk.
+5. Jika server gagal menyimpan, pratinjau ditutup otomatis, data keranjang dan pembayaran dipulihkan, lalu kasir dikembalikan ke Keranjang untuk memperbaiki/mencoba ulang.
+6. Tombol SIMPAN SAJA tetap menggunakan alur simpan tanpa membuka pratinjau nota.
+
+Penting:
+- Pratinjau awal bersifat sementara dan belum memiliki nomor nota resmi.
+- Nota final dan pencetakan hanya dilakukan setelah server memberi konfirmasi sukses.
+- Jangan menutup aplikasi saat proses penyimpanan berlangsung.
+- Perubahan diterapkan pada cashier.html web dan salinan Android app/src/main/assets/www/cashier.html.
+
+Pemeriksaan:
+- Sintaks JavaScript kedua salinan cashier.html lolos pemeriksaan node --check.
+- Belum diuji langsung pada perangkat Android, printer, atau backend produksi.

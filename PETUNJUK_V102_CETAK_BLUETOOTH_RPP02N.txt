@@ -1,0 +1,40 @@
+AT FARM SAYUR KASIR V102 — CETAK LANGSUNG BLUETOOTH RPP02N
+
+Target perangkat:
+- Printer EPPOS EP5813 / RPP02N
+- Bluetooth serial SPP
+- ESC/POS
+- Kertas thermal 58 mm
+
+Perubahan:
+1. Android native bridge mengirim teks nota lewat Bluetooth RFCOMM SPP (UUID 00001101-0000-1000-8000-00805F9B34FB).
+2. Printer dicari dari perangkat Bluetooth yang sudah dipasangkan; nama RPP02N diprioritaskan.
+3. Izin BLUETOOTH_CONNECT diminta saat aplikasi dibuka (Android 12+).
+4. Setelah server mengonfirmasi transaksi berhasil, nota dikirim ke antrean cetak native Android.
+5. Kasir langsung mengaktifkan pelanggan berikutnya tanpa menunggu dialog Print Preview.
+6. Jika printer gagal, transaksi tetap tersimpan; aplikasi memberi pemberitahuan agar nota dicetak ulang dari riwayat.
+
+Sebelum digunakan:
+- Pasangkan printer RPP02N dari Pengaturan Bluetooth Android (PIN umum 0000 atau 1234; ikuti PIN perangkat bila berbeda).
+- Pastikan nama perangkat yang sudah dipasangkan mengandung RPP02N.
+- Build ulang APK dari proyek Android ini. Mengganti file HTML di GitHub Pages saja TIDAK cukup untuk mengaktifkan Bluetooth native.
+- Buka APK, izinkan Perangkat di sekitar/Bluetooth, lalu lakukan satu transaksi uji.
+
+Catatan teknis dan batasan:
+- Pencetakan langsung Bluetooth hanya aktif pada APK Android yang dibangun dari proyek ini, bukan browser web biasa.
+- Implementasi menggunakan Bluetooth Classic SPP dan perintah ESC/POS. RPP02N mendukung ESC/POS dan Bluetooth, tetapi varian EP5813 harus diuji pada unit fisik.
+- Output saat ini berupa teks struk; logo grafis belum dikirim melalui Bluetooth.
+- Belum dapat menguji koneksi ke printer fisik dari lingkungan pengembangan ini.
+- Printer RPP02N umumnya tidak memiliki pemotong otomatis; sistem hanya memberi jeda/feed kertas.
+
+
+PERUBAHAN KECEPATAN LAYANAN:
+- Sesudah kasir menekan BAYAR & PRINT, transaksi diamankan ke localStorage dan permintaan server langsung dimulai.
+- Layar kasir langsung berpindah ke pelanggan berikutnya tanpa menunggu respons server dan tanpa menunggu printer.
+- Jika server menolak/gagal, keranjang dan pembayaran pelanggan sebelumnya dipulihkan otomatis.
+- Jika server sukses, nota masuk ke antrean cetak Bluetooth native. Kegagalan printer tidak membatalkan transaksi yang sudah tersimpan.
+- Antrean cetak native memakai satu worker sehingga nota dicetak berurutan.
+
+PENTING:
+- APK harus dibangun ulang dari proyek Android ini; deploy GitHub Pages saja tidak mengaktifkan Bluetooth native.
+- Perangkat Bluetooth harus sudah dipasangkan di Android sebelum transaksi pertama.

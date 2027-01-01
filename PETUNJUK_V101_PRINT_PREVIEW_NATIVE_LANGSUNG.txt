@@ -1,0 +1,16 @@
+AT FARM SAYUR KASIR V101 — CETAK NATIVE LANGSUNG
+
+Perubahan alur:
+- Saat tombol BAYAR & PRINT ditekan, pemanggilan penyimpanan transaksi dimulai terlebih dahulu.
+- Tanpa menunggu respons server, aplikasi langsung memanggil window.print() dari aksi klik sehingga Android/browser membuka halaman print preview native seperti dialog sistem.
+- Nota sementara berisi rincian barang dan nominal; nomor nota/status final ditandai MENUNGGU KONFIRMASI karena server masih memproses di latar belakang.
+- Setelah dialog cetak ditutup, hasil server diproses. Jika sukses, keranjang diselesaikan dan Kasir pindah ke pelanggan berikutnya. Jika gagal, dialog preview dibersihkan dan keranjang/pembayaran dipulihkan.
+- Tidak membuka preview HTML kedua setelah server sukses.
+
+Catatan penting:
+Karena print preview native diminta muncul sebelum server selesai, nomor nota final belum tersedia saat halaman cetak pertama kali dibangun. Dengan demikian, nota yang dicetak pada jalur ini menampilkan MENUNGGU KONFIRMASI, bukan nomor nota final. Browser/Android juga dapat menunda eksekusi JavaScript sampai dialog cetak ditutup.
+Pengujian harus dilakukan pada perangkat Android dan printer sebenarnya; perilaku window.print/afterprint dapat berbeda antar WebView dan browser.
+
+Pemeriksaan:
+- Kedua cashier.html (web dan Android) telah diubah.
+- JavaScript kedua salinan lolos node --check.
