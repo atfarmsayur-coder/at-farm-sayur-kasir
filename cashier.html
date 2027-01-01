@@ -382,10 +382,11 @@ function updateQtyModalTotal(){
 }
 function quickAddItem(id,qty){addItem(id,qty);setMobileView('catalog')}
 function addModalProductToCart(){
- const p=products.find(x=>String(x.productId)===modalProductId);if(!p)return;
+ const p=findCatalogProduct(modalProductId);if(!p){alert('Produk tidak ditemukan di katalog. Tekan UPDATE DATA lalu pilih ulang.');return;}
  const qty=modalQuantityBase();
  if(!(qty>0)||!Number.isFinite(qty)){alert('Jumlah harus lebih dari nol.');return}
- addItem(modalProductId,qty);
+ const key=String(p.catalogKey||[p.productId,p.sku,p.productName,p.priceUnit].join('\u001f'));
+ addItem(key,qty);
  closeProductModal();
  document.getElementById('search').focus();
  setMobileView('catalog');
